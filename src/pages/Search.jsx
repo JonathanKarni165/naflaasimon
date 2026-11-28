@@ -19,9 +19,11 @@ export default function Search() {
 
   const results = useMemo(() => {
     if (!tutors) return null;
-    return f.sort === 'best'
+    const list = f.sort === 'best'
       ? blendedRank(filterTutors(tutors, f), { q: f.q, topic: f.topic, origin: f.origin, mode: f.mode })
       : queryFirst(topicFirst(sortTutors(filterTutors(tutors, f), f.sort, { origin: f.origin, mode: f.mode }), f.topic), f.q);
+    // Real tutors always come before the sample profiles (marked "לדוגמה").
+    return [...list.filter((t) => !t.isExample), ...list.filter((t) => t.isExample)];
   }, [tutors, f]);
 
   const [whereText, setWhereText] = useState(f.mode === 'online' ? '' : f.city === 'המיקום שלי' ? '' : f.city || f.place || '');
@@ -166,7 +168,7 @@ export default function Search() {
 
           {!results ? <SkeletonRows /> : results.length === 0 ? (
             <Empty title={f.q ? `לא מצאנו מורים עם "${f.q}"` : 'לא מצאנו מורים שמתאימים לכל הסינונים'}>
-              <p>{f.q ? 'נסו לבחור מקצוע או קורס מהרשימה, או לחפש מילה אחרת.' : 'נסו להסיר את הגבלת המחיר או המרחק, או לבחור רמה אחרת.'}</p>
+              <p>{f.q ? 'נסו לבחור מקצוע או קורס מהרשימה, או לחפש מילה אחרת.' : 'נסו להסיר את הגבלת המחיר או המרחק, או לבחור מקצוע אחר.'}</p>
               <button type="button" className="btn btn-brand" onClick={() => { resetFilters(); setWhereText(''); }}>ניקוי הסינון</button>
             </Empty>
           ) : (

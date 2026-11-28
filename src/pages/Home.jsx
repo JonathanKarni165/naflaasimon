@@ -35,8 +35,10 @@ export default function Home() {
   const upcoming = useMemo(() => (groups ? [...groups].filter((g) => g.seatsTaken < g.maxSeats && !groupEnded(g)).sort((a, b) => a.startDate.localeCompare(b.startDate)).slice(0, 3) : []), [groups]);
   const proof = useMemo(() => {
     if (!tutors) return null;
-    const n = tutors.reduce((a, t) => a + (t.ratingCount || 0), 0);
-    return { n, avg: globalMean(tutors), faces: tutors.filter((t) => t.photo).slice(0, 4) };
+    // Only real tutors count: the sample profiles' reviews are not real social proof.
+    const real = tutors.filter((t) => !t.isExample);
+    const n = real.reduce((a, t) => a + (t.ratingCount || 0), 0);
+    return { n, avg: globalMean(real), faces: real.filter((t) => t.photo).slice(0, 4) };
   }, [tutors]);
 
   const submit = (e) => {

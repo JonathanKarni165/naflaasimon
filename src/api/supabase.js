@@ -39,7 +39,11 @@ async function loadProfile(session) {
 }
 
 const ready = sb.auth.getSession().then(async ({ data }) => { user = await loadProfile(data.session); listeners.forEach((cb) => cb(user)); });
-sb.auth.onAuthStateChange((_e, session) => {
+// "שכחתי סיסמה": the link in the mail signs the person in with a recovery session. The site then asks for a new password
+// (NewPasswordDialog in components/ui.jsx); without this the person was just signed in and never chose a password.
+let recovering = false;
+sb.auth.onAuthStateChange((e, session) => {
+  if (e === 'PASSWORD_RECOVERY') { recovering = true; window.dispatchEvent(new Event('naflaasimon:recovery')); }
   setTimeout(async () => { user = await loadProfile(session); listeners.forEach((cb) => cb(user)); }, 0);
 });
 
@@ -95,6 +99,16 @@ export const auth = {
   async resetPassword(email) {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + import.meta.env.BASE_URL });
     if (error) throw new Error(authError(error));
+  },
+  isRecovering: () => recovering,
+  /** Sets a new password for the signed-in account (after a recovery link). */
+  async updatePassword(password) {
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) {
+      if ((error.message || '').toLowerCase().includes('different from the old')) throw new Error('הסיסמה החדשה צריכה להיות שונה מהקודמת');
+      throw new Error(authError(error));
+    }
+    recovering = false;
   },
   async signOut() { await sb.auth.signOut(); user = null; listeners.forEach((cb) => cb(null)); },
 };
