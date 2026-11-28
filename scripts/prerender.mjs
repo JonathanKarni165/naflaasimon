@@ -10,7 +10,7 @@ const SITE = (process.env.SITE_URL || 'https://nafalhaasimon.co.il/').replace(/\
 const SB_URL = process.env.VITE_SUPABASE_URL || 'https://chdzyvyvdypmjgupyrvg.supabase.co';
 const SB_KEY = process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_f4sdNst38X-mSxc3iB3jxA_Hv6bt7fY';
 const NAME = 'נפל האסימון';
-const OG = SITE + 'og.png';
+const OG = SITE + 'og-coin.jpg';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clip = (s, n = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
@@ -35,6 +35,8 @@ function page({ path, title, description, image = OG, body, type = 'website', no
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(description)}`)
     .replace(/(<meta property="og:url" content=")[^"]*/, `$1${esc(url)}`)
     .replace(/(<meta property="og:image" content=")[^"]*/, `$1${esc(image)}`)
+    .replace(/(<meta property="og:image:secure_url" content=")[^"]*/, `$1${esc(image)}`)
+    .replace(/(<meta name="twitter:image" content=")[^"]*/, `$1${esc(image)}`)
     .replace(/(<meta property="og:type" content=")[^"]*/, `$1${type}`)
     .replace('</head>', `<link rel="canonical" href="${esc(url)}">\n${noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>`)
     .replace('<div id="root"></div>', `<div id="root"><div class="prerender">${body}</div></div>`);
