@@ -266,6 +266,16 @@ export async function sendInquiry({ tutorId, name, phone, email, contactVia, sub
   return inquiryFromRow(row);
 }
 
+/** Only the home area ("אזור מגורים"), which the search also uses as the saved location. */
+export async function saveMyArea(area) {
+  const u = need();
+  const v = (area || '').trim() || null;
+  check(await sb.from('profiles').update({ area: v }).eq('id', u.id));
+  user = { ...u, area: v || '' };
+  listeners.forEach((cb) => cb(user));
+  return user;
+}
+
 /** The signed-in person's saved contact details (private: only they and admins can read their profile row). */
 export async function saveMyContact({ name, phone, birthDate, area, whatsappOptin }) {
   const u = need();

@@ -1130,6 +1130,23 @@ img.photo-bg { background: #F4E29C url("data:image/svg+xml,%3Csvg xmlns='http://
 .group:has(.g-title:focus-visible) { outline: 3px solid var(--brass); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .group, .group:hover { transition: none; transform: none; } }
 
+/* Sample profiles and groups (is_example): a quiet grey label, and a note instead of the contact button. */
+.example-tag { display: inline-block; vertical-align: middle; font-size: 12px; font-weight: 700; background: #ECEAE6; color: #5E5A57; border: 1px dashed #A9A4A0; padding: 2px 9px; }
+h1 .example-tag { font-size: 14px; }
+.example-note { border-inline-start: 3px solid #A9A4A0; }
+
+/* Saved search location, under the home "איפה?" field */
+.where-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 2px 0; font-size: 13.5px; color: var(--ink); }
+.where-note svg { color: var(--purple); flex: none; }
+.where-note.muted { color: var(--muted, #7D7976); }
+.where-note .linkish { font-size: inherit; }
+
+/* Group card top row: pills never break inside; if space runs out the "starts in" text moves to its own line */
+.group .g-top { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; }
+.group .g-top .units, .group .g-top .g-when, .group .g-top > :not(.units):not(.g-when) { white-space: nowrap; flex: none; }
+.group .g-top .units { line-height: 1.7; }
+.group .g-top .g-when { margin-inline-start: auto; }
+.group .g-ex { display: flex; margin-top: -2px; }
 /* Sample profiles and groups (is_example): a bold red label, and a red-edged note instead of the contact button. */
 .tag.example-tag { display: inline-block; vertical-align: middle; font-size: 13px; font-weight: 800; letter-spacing: .02em; line-height: 1.3; background: #C62828; color: #fff; border: 0; border-radius: 0; padding: 3px 10px; box-shadow: 2px 2px 0 #3A3130; white-space: nowrap; }
 h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 #3A3130; }
