@@ -242,8 +242,8 @@ textarea.input { resize: vertical; line-height: 1.6; }
 @media (min-width: 760px) { .gf-search { grid-template-columns: 2fr 1fr; } }
 .gf-row { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; }
 .gf-row .seg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: auto; }
-.gf-row .seg button { padding: 7px 14px; font-size: 15px; white-space: nowrap; }
-@media (max-width: 480px) { .gf-row .seg button { padding: 7px 10px; } }
+.gf-row .seg button { padding: 6px 14px; }
+@media (max-width: 480px) { .gf-row .seg button { padding: 6px 10px; } }
 .gf-search .input { min-height: 54px; }
 .gf-count { margin: 0; font-size: 15px; }
 .groups-page { grid-template-columns: 1fr; }
@@ -467,8 +467,14 @@ footer .linkish { color: inherit; font-weight: 600; }
 
 /* Loading + page change: the asimon drops into the slot */
 .loading { display: grid; justify-items: center; gap: 8px; }
-.loading .coin { animation: coin-spin 1s linear infinite; }
+.loading .coin { animation: coin-spin .8s cubic-bezier(.45,0,.55,1) infinite; }
 @keyframes coin-spin { 0% { transform: rotateY(0) } 100% { transform: rotateY(360deg) } }
+/* The word "טוען…" only fades in when a load really takes a while; a short pause shows just the coin. */
+.loading span { opacity: 0; animation: load-word .2s ease 1s forwards; }
+@keyframes load-word { to { opacity: 1 } }
+/* While the page-change coin drops, the page's own coin waits underneath instead of showing twice. */
+body:has(.coin-veil) .loading { visibility: hidden; }
+.pending > .loading { position: sticky; top: 30vh; }
 .coin-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(243 240 233 / .82); pointer-events: none; animation: veil .52s ease forwards; }
 .cv-coin { animation: cv-drop .4s cubic-bezier(.5,0,.75,.35) forwards; transform-box: fill-box; transform-origin: center; }
 .cv-slot { animation: cv-slot .52s ease forwards; transform-box: fill-box; transform-origin: center; }
@@ -477,7 +483,7 @@ footer .linkish { color: inherit; font-weight: 600; }
 @keyframes cv-drop { 0% { transform: translateY(-20px) } 100% { transform: translateY(118px) } }
 @keyframes cv-slot { 0%, 72% { transform: scaleX(1) } 80% { transform: scaleX(1.06) } 90%, 100% { transform: scaleX(1) } }
 @keyframes cv-spark { 0%, 74% { opacity: 0 } 82% { opacity: .8 } 100% { opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .coin-veil { display: none; } .loading .coin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .coin-veil { display: none; } .loading .coin, .loading span { animation: none; } .loading span { opacity: 1; } }
 .ai-main .status { justify-self: start; width: auto; }
 
 /* Topic search ("מה רוצים ללמוד?") */
@@ -803,11 +809,6 @@ img.photo-bg { background: #F4E29C url("data:image/svg+xml,%3Csvg xmlns='http://
 .pop-admin .pop-title { background: var(--ink); color: var(--surface); }
 .seg.seg-3 { grid-template-columns: repeat(3, 1fr); }
 .learn-mode { margin-top: 12px; max-width: 330px; display: grid; gap: 6px; }
-/* Search page mode switch: compact, framed in teal, solid teal when picked (like the home search card). */
-.learn-mode .seg { background: var(--surface); border: 2px solid var(--purple); padding: 3px; gap: 3px; border-radius: 11px; }
-.learn-mode .seg button { padding: 6px 10px; font-size: 15px; color: var(--purple-ink); background: transparent; border-radius: 8px; white-space: nowrap; }
-.learn-mode .seg button:hover { background: var(--purple-soft); }
-.learn-mode .seg button[aria-pressed="true"] { background: var(--purple); color: #fff; }
 .learn-mode .field-label { margin: 0; }
 .toast[popover] { top: auto; border: 0; height: fit-content; overflow: visible; }
 
@@ -976,7 +977,7 @@ img.photo-bg { background: #F4E29C url("data:image/svg+xml,%3Csvg xmlns='http://
 
 
 /* "איך לומדים?" / "סוג לימוד": every option is outlined, the chosen one is solid teal. */
-.search .seg { background: var(--surface); border: 2px solid var(--purple); padding: 4px; gap: 4px; border-radius: 12px; }
+.search .seg { width: auto; background: var(--surface); border: 2px solid var(--purple); padding: 4px; gap: 4px; border-radius: 12px; }
 .search .seg button { color: var(--purple-ink); border: 1.5px solid var(--purple-soft); background: #F4FAF8; }
 .search .seg button:hover { border-color: var(--purple); }
 .search .seg button[aria-pressed="true"] { background: var(--purple); color: #fff; border-color: var(--purple); }

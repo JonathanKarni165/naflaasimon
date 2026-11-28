@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useMyTutor, useLoad, go, to, currentName } from '../state.jsx';
 import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
 import { CITIES, NEIGHBORHOODS, WEEK_DAYS, WEEK_DAY_NAMES, DAY_SLOTS, LESSON_COUNTS, GOALS, slotLabel, labelOf } from '../data/constants.js';
@@ -1099,23 +1099,19 @@ export function NewPasswordDialog() {
 
 export function ProfileSetup() {
   const { user, api, notify } = useApp();
-  const [skipped, setSkipped] = useState(() => { try { return sessionStorage.getItem('naflaasimon-setup-skipped') === '1'; } catch { return false; } });
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
   const [agreeErr, setAgreeErr] = useState('');
   const ref = useRef(null);
-  const show = !!user && api.mode !== 'demo' && user.profileDone === false && !skipped;
+  const show = !!user && api.mode !== 'demo' && user.profileDone === false;
   useEffect(() => {
     const d = ref.current; if (!d) return;
     if (show && !d.open) { setF({ name: user.name || '', phone: user.phone || '', birthDate: '', area: user.area || '' }); d.showModal(); }
     if (!show && d.open) d.close();
   }, [show, user]);
-  // A name taken from the email ("dana+1") is what tutors would see, so the window can't be skipped until a real name is set.
   const emailName = (user?.email || '').split('@')[0];
-  const canSkip = !!user && (user.name || '').trim() !== emailName && (user.name || '').trim().length >= 2;
   const needAgree = () => { if (agree) return false; setAgreeErr(TERMS_ERROR); return true; };
-  const skip = () => { if (needAgree()) return; api.auth.acceptTerms?.().catch(() => {}); try { sessionStorage.setItem('naflaasimon-setup-skipped', '1'); } catch { /* private mode */ } setSkipped(true); };
   const save = async (e) => {
     e.preventDefault();
     if (needAgree()) return;
@@ -1128,24 +1124,25 @@ export function ProfileSetup() {
     setBusy(false);
   };
   return (
-    <dialog ref={ref} className="modal" onCancel={(e) => { e.preventDefault(); if (canSkip) skip(); }}>
+    <dialog ref={ref} className="modal" onCancel={(e) => e.preventDefault()}>
       {f ? (
         <form className="modal-body setup-form" onSubmit={save} noValidate>
           <Coin size={44} />
           <h2>ברוכים הבאים</h2>
-          <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. כל השאר לא חובה, והפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
-          <label className="field-label" htmlFor="su-name">שם</label>
-          <input id="su-name" className="input" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <label className="field-label" htmlFor="su-phone">טלפון (לא חובה)</label>
+          <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
+          <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה</p>
+          <label className="field-label" htmlFor="su-name">שם <span className="req" aria-hidden="true">*</span></label>
+          <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <label className="field-label" htmlFor="su-phone">טלפון</label>
           <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-          <label className="field-label" htmlFor="su-birth">תאריך לידה (לא חובה, אי אפשר לשנות אחר כך)</label>
+          <label className="field-label" htmlFor="su-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="su-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
-          <label className="field-label" htmlFor="su-area">אזור מגורים (לא חובה)</label>
+          <label className="field-label" htmlFor="su-area">אזור מגורים</label>
           <input id="su-area" className="input" list="su-cities" autoComplete="off" placeholder="עיר או שכונה" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} />
           <datalist id="su-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
           <p className="fine">המייל שלכם: <bdi>{user.email}</bdi></p>
           <TermsCheck id="su-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setAgreeErr(''); }} error={agreeErr} />
-          <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button>{canSkip ? <button type="button" className="btn btn-ghost" onClick={skip}>אחר כך</button> : null}</div>
+          <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button></div>
         </form>
       ) : null}
     </dialog>
@@ -1321,7 +1318,24 @@ export function SkeletonRows({ n = 4 }) {
 }
 
 export function Loading() {
-  return <div className="loading" aria-live="polite"><Coin size={34} /><span>טוען…</span></div>;
+  return <div className="loading" role="status"><Coin size={34} /><span>טוען…</span></div>;
+}
+
+/**
+ * Shows the spinning coin while `busy`, then the content. The content stays mounted (hidden) underneath, so its
+ * own data loads start right away and the pause never adds time to a real load. The area keeps its last height,
+ * so the footer does not jump while the coin spins.
+ */
+export function Pending({ busy, children }) {
+  const ref = useRef(null);
+  const height = useRef(0);
+  useLayoutEffect(() => { if (!busy && ref.current) height.current = ref.current.offsetHeight; });
+  return (
+    <div ref={ref} className="pending" aria-busy={busy || undefined} style={busy && height.current ? { minHeight: height.current } : undefined}>
+      {busy ? <Loading /> : null}
+      <div hidden={busy}>{children}</div>
+    </div>
+  );
 }
 
 /**

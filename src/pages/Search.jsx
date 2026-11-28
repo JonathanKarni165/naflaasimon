@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp, to } from '../state.jsx';
+import { useApp, useMinLoad, to } from '../state.jsx';
 import { filterTutors, sortTutors, topicFirst, queryFirst, blendedRank } from '../lib/ranking.js';
 import { optionLabel } from '../data/topics.js';
 import { useSearchLog } from '../lib/searchlog.js';
-import { TutorRow, Seg, SkeletonRows, Empty, WherePicker, resolveWhere, TopicPicker } from '../components/ui.jsx';
+import { TutorRow, Seg, SkeletonRows, Empty, Pending, WherePicker, resolveWhere, TopicPicker } from '../components/ui.jsx';
 
 const SORTS = [
   ['best', 'מומלצים'],
@@ -80,6 +80,9 @@ export default function Search() {
   useSearchLog('tutors', { subject: f.subject, topic: f.topic, q: f.q, place: f.city || f.place, mode: f.mode, maxPrice: f.maxPrice },
     results ? results.length : null, results ? results.filter((t) => !t.isExample).length : null);
 
+  // A short coin spin whenever the search changes (and on arrival), so results never just blink in.
+  const busy = useMinLoad(JSON.stringify(f), !!results);
+
   const activeCount = [f.maxPrice, f.maxKm, f.q, f.place].filter(Boolean).length;
 
   return (
@@ -99,7 +102,7 @@ export default function Search() {
           <span className="field-label" id="s-mode">איך לומדים?</span>
           <Seg label="s-mode" value={f.mode} onChange={(mode) => { set({ mode, ...(mode === 'online' ? { city: '', origin: null, place: '', maxKm: 0, ...(f.sort === 'near' ? { sort: 'best' } : {}) } : {}) }); if (mode === 'online') setWhereText(''); }} options={[['any', 'לא משנה'], ['frontal', 'פרונטלי'], ['online', 'אונליין']]} />
         </div>
-        <p className="muted-text head-meta">{results ? `${results.length} מורים` : ''}{f.city && f.origin ? ` · מרחקים מ${f.city === 'המיקום שלי' ? 'המיקום שלכם' : f.city}` : ''} · <span className="marathon-link">מחפשים מרתון או קבוצה? <a href={to('groups-marathons')}>לחיפוש מרתונים</a></span></p>
+        <p className="muted-text head-meta">{results && !busy ? `${results.length} מורים` : ''}{f.city && f.origin ? ` · מרחקים מ${f.city === 'המיקום שלי' ? 'המיקום שלכם' : f.city}` : ''} · <span className="marathon-link">מחפשים מרתון או קבוצה? <a href={to('groups-marathons')}>לחיפוש מרתונים</a></span></p>
         {tutors?.some((t) => t.isExample) ? <p className="early-note"><span className="early-coin" aria-hidden="true">🪙</span><span><strong>אנחנו רק בתחילת הדרך!</strong> בינתיים חלק מהמורים כאן הם לדוגמה (מסומנים באדום), כדי שתראו איך הכול עובד. לא מצאתם מורה אמיתי שמתאים לכם? <a href={to('contact')}>כתבו לנו</a> ונעזור למצוא.</span></p> : null}
       </div>
 
@@ -167,13 +170,17 @@ export default function Search() {
             </div>
           ) : null}
 
-          {!results ? <SkeletonRows /> : results.length === 0 ? (
+          {!results ? <SkeletonRows /> : (
+          <Pending busy={busy}>
+          {results.length === 0 ? (
             <Empty title={f.q ? `לא מצאנו מורים עם "${f.q}"` : 'לא מצאנו מורים שמתאימים לכל הסינונים'}>
               <p>{f.q ? 'נסו לבחור מקצוע או קורס מהרשימה, או לחפש מילה אחרת.' : 'נסו להסיר את הגבלת המחיר או המרחק, או לבחור מקצוע אחר.'}</p>
               <button type="button" className="btn btn-brand" onClick={() => { resetFilters(); setWhereText(''); }}>ניקוי הסינון</button>
             </Empty>
           ) : (
             <div className="t-rows">{results.map((t) => <TutorRow key={t.id} tutor={t} sort={f.sort} topic={f.topic} />)}</div>
+          )}
+          </Pending>
           )}
         </section>
       </div>
