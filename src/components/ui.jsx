@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp, useMyTutor, useLoad, go, to, currentName } from '../state.jsx';
-import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, isEmail, waLink, isInAppBrowser } from '../lib/format.js';
+import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
 import { CITIES, NEIGHBORHOODS, WEEK_DAYS, WEEK_DAY_NAMES, DAY_SLOTS, LESSON_COUNTS, GOALS, slotLabel, labelOf } from '../data/constants.js';
 import { searchOptions, optionLabel, schoolCoursesOf, subtopicsOf } from '../data/topics.js';
 
@@ -181,7 +181,7 @@ export function TutorRow({ tutor, sort, topic }) {
       <a href={href} className="tc-photo" tabIndex={-1} aria-hidden="true"><TutorPhoto tutor={tutor} /></a>
       <div className="tc-head">
         <MyTutorBadge tutor={tutor} line />
-        <h3 className="tc-name"><a className="t-name" href={href}>{tutor.name}</a></h3>
+        <h3 className="tc-name"><a className="t-name" href={href}>{tutor.name}</a>{tutor.isExample ? <> <ExampleTag /></> : null}</h3>
         <Verified tutor={tutor} />
         {tutor.headline ? <p className="tc-headline">{tutor.headline}</p> : null}
         <TutorBadges tutor={tutor} />
@@ -207,6 +207,12 @@ export function TutorRow({ tutor, sort, topic }) {
   );
 }
 
+/** Sample profiles (is_example) stay on the site to show how it looks; they are marked and can't be contacted. */
+export function ExampleTag({ className = '' }) {
+  return <span className={'tag example-tag ' + className} title="פרופיל לדוגמה שמראה איך האתר נראה. אי אפשר לפנות אליו.">לדוגמה</span>;
+}
+export const EXAMPLE_NOTE = 'זה פרופיל לדוגמה, שמראה איך נראה פרופיל באתר. אי אפשר לשלוח אליו פנייה. חפשו מורה אמיתי ברשימת המורים.';
+
 export function SeatDots({ taken, max }) {
   const n = Math.min(max, 10);
   const on = Math.round((taken / max) * n);
@@ -223,7 +229,7 @@ export function GroupCard({ group }) {
   const t = group.tutor;
   return (
     <article className="group">
-      <div className="g-top"><span className="units">{group.level || group.subject}</span><span className="g-when">{relDays(group.startDate) === 'כבר התחילה' ? 'פעילה' : `מתחילה ${relDays(group.startDate)}`}</span></div>
+      <div className="g-top"><span className="units">{group.level || group.subject}</span>{t?.isExample ? <ExampleTag /> : null}<span className="g-when">{relDays(group.startDate) === 'כבר התחילה' ? 'פעילה' : `מתחילה ${relDays(group.startDate)}`}</span></div>
       <a className="g-title" href={to(`group-${group.id}`)}>{group.title}</a>
       <p className="t-meta">{dateLong(group.startDate)} · {group.time} · {group.sessions > 1 ? `${group.sessions} מפגשים` : 'מפגש אחד'} · {group.mode === 'online' ? 'אונליין' : group.city || 'פרונטלי'}</p>
       {t ? <p className="t-meta host"><Avatar tutor={t} className="host-img" size={40} />עם {t.name} <Verified tutor={t} /></p> : null}
@@ -579,6 +585,7 @@ export function InquiryBox({ tutor }) {
     if (!open && d.open) d.close();
   }, [open]);
 
+  if (tutor.isExample) return <p className="note example-note">{EXAMPLE_NOTE}</p>;
   if (user && user.id === tutor.ownerId) return <p className="hint">זה הפרופיל שלכם. פניות מתלמידים מגיעות ל<a href={to('panel-inbox')}>תיבת הפניות בפאנל</a>.</p>;
 
   const start = () => {
@@ -1043,6 +1050,53 @@ export function TermsCheck({ id, checked, onChange, error }) {
 export const TERMS_ERROR = 'כדי להמשיך צריך לאשר את תנאי השימוש ומדיניות הפרטיות';
 
 /** Shown once after a new person signs up: name is needed, the rest is optional. */
+/** After a "שכחתי סיסמה" link: choose a new password (the link alone only signs the person in). */
+export function NewPasswordDialog() {
+  const { api, notify } = useApp();
+  const [open, setOpen] = useState(() => !!api.auth.isRecovering?.());
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    const on = () => setOpen(true);
+    window.addEventListener('naflaasimon:recovery', on);
+    return () => window.removeEventListener('naflaasimon:recovery', on);
+  }, []);
+  useEffect(() => {
+    const d = ref.current; if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  const submit = async (e) => {
+    e.preventDefault(); setErr('');
+    const problem = passwordProblem(pw);
+    if (problem) { setErr(problem); return; }
+    if (pw !== pw2) { setErr('שתי הסיסמאות לא זהות'); return; }
+    setBusy(true);
+    try { await api.auth.updatePassword(pw); setOpen(false); setPw(''); setPw2(''); notify('הסיסמה החדשה נשמרה. אתם מחוברים'); } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  return (
+    <dialog ref={ref} className="modal" onClose={() => setOpen(false)} aria-labelledby="np-title">
+      {open ? (
+        <form className="modal-body auth-form" onSubmit={submit} noValidate>
+          <button type="button" className="modal-x" onClick={() => setOpen(false)} aria-label="סגירה">×</button>
+          <h2 id="np-title">בחירת סיסמה חדשה</h2>
+          <p className="muted-text">נכנסתם דרך הקישור ששלחנו. בחרו עכשיו סיסמה חדשה לפעם הבאה.</p>
+          <label className="field-label" htmlFor="np-1">סיסמה חדשה (לפחות 8 תווים, עם אות באנגלית ומספר)</label>
+          <input id="np-1" className="input" type="password" dir="ltr" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <label className="field-label" htmlFor="np-2">שוב את הסיסמה החדשה</label>
+          <input id="np-2" className="input" type="password" dir="ltr" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+          {err ? <p className="err" role="alert">{err}</p> : null}
+          <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירת הסיסמה'}</button></div>
+        </form>
+      ) : null}
+    </dialog>
+  );
+}
+
 export function ProfileSetup() {
   const { user, api, notify } = useApp();
   const [skipped, setSkipped] = useState(() => { try { return sessionStorage.getItem('naflaasimon-setup-skipped') === '1'; } catch { return false; } });

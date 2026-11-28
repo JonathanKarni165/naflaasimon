@@ -1,7 +1,7 @@
 import { useEffect, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProvider, useApp } from './state.jsx';
-import { Header, OfflineBar, BottomNav, Footer, LoginModal, GuestDialog, ProfileSetup, Toast, CoinTransition, Loading } from './components/ui.jsx';
+import { Header, OfflineBar, BottomNav, Footer, LoginModal, GuestDialog, ProfileSetup, NewPasswordDialog, Toast, CoinTransition, Loading } from './components/ui.jsx';
 import Home from './pages/Home.jsx';
 import Search from './pages/Search.jsx';
 import Tutor from './pages/Tutor.jsx';
@@ -77,6 +77,7 @@ function App() {
       <LoginModal />
       <GuestDialog />
       <ProfileSetup />
+      <NewPasswordDialog />
       <Toast />
     </div>
   );
