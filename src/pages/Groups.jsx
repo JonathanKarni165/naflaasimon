@@ -3,7 +3,7 @@ import { useApp, useLoad, to } from '../state.jsx';
 import { optionLabel, norm } from '../data/topics.js';
 import { money, dateLong, relDays, dateShort, isPhone, groupEnded, sessionsLeft } from '../lib/format.js';
 import { useSearchLog } from '../lib/searchlog.js';
-import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay } from '../components/ui.jsx';
+import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay, ExampleTag } from '../components/ui.jsx';
 
 export const isMarathon = (g) => Number(g.sessions) <= 1 || /מרתון/.test(g.title || '');
 
@@ -173,6 +173,7 @@ export function Group({ id }) {
   const approval = group.joinMode === 'approval';
   const activeSeat = mine && mine.status !== 'declined' ? mine : null;
   const isTutor = user && t && (user.id === t.ownerId || user.isAdmin);
+  const sample = !!t?.isExample; // example groups show how a group looks; nobody can join them
 
   const startJoin = () => {
     if (!requireLogin('כדי לשמור מקום בקבוצה צריך להתחבר. ככה המורה יודע מי נרשם.', t ? { tutor: t, group } : undefined)) return;
@@ -207,7 +208,8 @@ export function Group({ id }) {
         <div className="profile-main">
           <header className="g-head">
             <div className="g-top"><span className="units">{group.level || group.subject}</span><span className="g-when">{relDays(group.startDate) === 'כבר התחילה' ? 'פעילה' : `מתחילה ${relDays(group.startDate)}`}</span></div>
-            <h1>{group.title}</h1>
+            <h1>{group.title}{sample ? <> <ExampleTag /></> : null}</h1>
+            {sample ? <p className="note example-note">זו קבוצה לדוגמה, שמראה איך נראית קבוצה באתר. אי אפשר להירשם אליה.</p> : null}
             <p className="p-headline">{group.subject}{group.level && group.level !== group.subject ? ` · ${group.level}` : ''}</p>
           </header>
           {t ? (
@@ -284,11 +286,11 @@ export function Group({ id }) {
             ) : (
               <>
                 {mine?.status === 'declined' ? <p className="hint">המורה לא אישר/ה את הבקשה הקודמת שלכם. אפשר לשאול אותו/ה למטה למה, או לשלוח שוב.</p> : null}
-                <button type="button" className="btn btn-brand go" onClick={startJoin} disabled={full}>{ended ? 'הקבוצה כבר הסתיימה' : full ? 'הקבוצה מלאה' : approval ? 'בקשת הצטרפות' : 'שמרו לי מקום'}</button>
+                <button type="button" className="btn btn-brand go" onClick={startJoin} disabled={full || sample}>{sample ? 'קבוצה לדוגמה' : ended ? 'הקבוצה כבר הסתיימה' : full ? 'הקבוצה מלאה' : approval ? 'בקשת הצטרפות' : 'שמרו לי מקום'}</button>
                 {t && !full ? <GuestRequest tutor={t} group={group} /> : null}
               </>
             )}
-            {t && !isTutor ? <a className="btn btn-line btn-sm" href={to(`tutor-${t.id}`)}>פנייה פרטית למורה</a> : null}
+            {t && !isTutor && !sample ? <a className="btn btn-line btn-sm" href={to(`tutor-${t.id}`)}>פנייה פרטית למורה</a> : null}
             {isTutor ? <a className="btn btn-line btn-sm" href={to('panel-groups')}>{group.pendingCount ? `${group.pendingCount} ממתינים לאישור בפאנל` : 'לרשימת הנרשמים בפאנל'}</a> : null}
           </div>
         </aside>

@@ -73,18 +73,22 @@ function within1(a, b) { // edit distance <= 1
   }
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
-/** Every word the person typed must appear (any order, any part of a word); long words may have one typo. */
-export function smartMatch(haystack, query) {
+/**
+ * Every word the person typed must appear (any order, any part of a word); long words may have one typo.
+ * shortTypos: 3-letter words may also have one wrong letter against a whole 3-4 letter word (names: "דנא" finds "דנה", "עמר" finds "עומר").
+ */
+export function smartMatch(haystack, query, shortTypos = false) {
   const hay = normText(haystack);
   const words = hay.split(' ');
   return normText(query).split(' ').filter(Boolean).every((tok) =>
-    hay.includes(tok) || (tok.length >= 4 && words.some((w) => within1(tok, w.slice(0, tok.length)) || within1(tok, w))));
+    hay.includes(tok) || (tok.length >= 4 && words.some((w) => within1(tok, w.slice(0, tok.length)) || within1(tok, w)))
+    || (shortTypos && tok.length === 3 && words.some((w) => w.length >= 3 && w.length <= 4 && within1(tok, w))));
 }
 
 /** 2 = typed words are in the name, 1 = only elsewhere in the profile, 0 = no text typed. */
 export function nameRelevance(t, q) {
   if (!q || !normText(q)) return 0;
-  return smartMatch(t.name, q) ? 2 : 1;
+  return smartMatch(t.name, q, true) ? 2 : 1;
 }
 
 /** Name matches first; inside each group the existing order (rating-weighted for "best") is kept. */
@@ -102,7 +106,7 @@ export function filterTutors(tutors, f) {
     if (f.mode === 'frontal' && !t.teachesFrontal) return false;
     if (f.maxPrice) { const p = priceFor(t, f.mode); if (p == null || p > f.maxPrice) return false; }
     if (f.place && !smartMatch(`${t.city || ''} ${t.area || ''}`, f.place)) return false;
-    if (q && !smartMatch(`${t.name} ${t.headline || ''} ${t.about || ''} ${t.city || ''} ${t.area || ''} ${(t.subjects || []).join(' ')} ${(t.topics || []).join(' ')}`, q)) return false;
+    if (q && !smartMatch(t.name, q, true) && !smartMatch(`${t.name} ${t.headline || ''} ${t.about || ''} ${t.city || ''} ${t.area || ''} ${(t.subjects || []).join(' ')} ${(t.topics || []).join(' ')}`, q)) return false;
     if (f.maxKm && f.origin && f.mode !== 'online') {
       const d = distanceKm(f.origin, tutorPoint(t));
       if (d == null || d > f.maxKm) return false;
