@@ -1120,7 +1120,7 @@ export function ProfileSetup() {
     if (f.name.trim() === emailName) { notify('כתבו את השם שלכם, לא את המייל', true); return; }
     if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069', true); return; }
     setBusy(true);
-    try { api.auth.acceptTerms?.().catch(() => {}); await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area }); notify('נשמר. ברוכים הבאים!'); } catch (err) { notify(err.message, true); }
+    try { await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area }); notify('נשמר. ברוכים הבאים!'); api.auth.acceptTerms?.().catch(() => {}); } catch (err) { notify(err.message, true); }
     setBusy(false);
   };
   return (
