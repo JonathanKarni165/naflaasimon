@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useMyTutor, useLoad, go, to, currentName } from '../state.jsx';
 import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
 import { CITIES, NEIGHBORHOODS, WEEK_DAYS, WEEK_DAY_NAMES, DAY_SLOTS, LESSON_COUNTS, GOALS, slotLabel, labelOf } from '../data/constants.js';
@@ -1318,7 +1318,24 @@ export function SkeletonRows({ n = 4 }) {
 }
 
 export function Loading() {
-  return <div className="loading" aria-live="polite"><Coin size={34} /><span>טוען…</span></div>;
+  return <div className="loading" role="status"><Coin size={34} /><span>טוען…</span></div>;
+}
+
+/**
+ * Shows the spinning coin while `busy`, then the content. The content stays mounted (hidden) underneath, so its
+ * own data loads start right away and the pause never adds time to a real load. The area keeps its last height,
+ * so the footer does not jump while the coin spins.
+ */
+export function Pending({ busy, children }) {
+  const ref = useRef(null);
+  const height = useRef(0);
+  useLayoutEffect(() => { if (!busy && ref.current) height.current = ref.current.offsetHeight; });
+  return (
+    <div ref={ref} className="pending" aria-busy={busy || undefined} style={busy && height.current ? { minHeight: height.current } : undefined}>
+      {busy ? <Loading /> : null}
+      <div hidden={busy}>{children}</div>
+    </div>
+  );
 }
 
 /**

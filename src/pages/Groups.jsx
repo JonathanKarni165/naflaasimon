@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useApp, useLoad, to } from '../state.jsx';
+import { useApp, useLoad, useMinLoad, to } from '../state.jsx';
 import { optionLabel, norm } from '../data/topics.js';
 import { money, dateLong, relDays, dateShort, isPhone, groupEnded, sessionsLeft } from '../lib/format.js';
 import { useSearchLog } from '../lib/searchlog.js';
-import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay, ExampleTag } from '../components/ui.jsx';
+import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay, ExampleTag, Pending } from '../components/ui.jsx';
 
 export const isMarathon = (g) => Number(g.sessions) <= 1 || /מרתון/.test(g.title || '');
 
@@ -50,6 +50,7 @@ export function Groups({ initialKind = 'any' }) {
     const hit = (g) => norm([g.title, g.description, g.level].filter(Boolean).join(' ')).includes(norm(topic).replace(/^שאלון /, ''));
     return [...out.filter(hit), ...out.filter((g) => !hit(g))];
   }, [groups, subject, topic, mode, onlyOpen, kind, q]);
+  const busy = useMinLoad(JSON.stringify([subject, topic, mode, kind, q, onlyOpen]), !!groups);
   useSearchLog('groups', { subject, topic, q, mode }, groups ? list.length : null, groups ? list.filter((g) => !g.tutor?.isExample).length : null);
   // How many groups the "רק עם מקום פנוי" box hides from the current results.
   const hiddenFull = useMemo(() => (onlyOpen ? (groups || []).filter((g) => !groupEnded(g) && g.seatsTaken >= g.maxSeats
@@ -83,14 +84,18 @@ export function Groups({ initialKind = 'any' }) {
           <Seg label="g-mode" value={mode} onChange={setMode} options={[['any', 'לא משנה'], ['online', 'אונליין'], ['frontal', 'פרונטלי']]} />
           <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> רק עם מקום פנוי</label>
         </div>
-        {groups ? <p className="muted-text gf-count"><bdi>{list.length}</bdi> {list.length === 1 ? 'קבוצה' : 'קבוצות'}{onlyOpen && hiddenFull ? ` (${hiddenFull === 1 ? 'מוסתרת קבוצה מלאה אחת' : `מוסתרות ${hiddenFull} קבוצות מלאות`})` : ''}</p> : null}
+        {groups && !busy ? <p className="muted-text gf-count"><bdi>{list.length}</bdi> {list.length === 1 ? 'קבוצה' : 'קבוצות'}{onlyOpen && hiddenFull ? ` (${hiddenFull === 1 ? 'מוסתרת קבוצה מלאה אחת' : `מוסתרות ${hiddenFull} קבוצות מלאות`})` : ''}</p> : null}
       </div>
-      {!groups ? <Loading /> : list.length === 0 ? (
+      {!groups ? <Loading /> : (
+      <Pending busy={busy}>
+      {list.length === 0 ? (
         <Empty title={q.trim() ? `לא מצאנו קבוצות עם "${q.trim()}"` : subject ? `אין כרגע קבוצות ב${optionLabel(pick).replace(' - הכל', '')}` : 'אין כרגע קבוצות שמתאימות'}>
           <p>{kind === 'marathon' ? 'אין כרגע מרתון שמתאים. נסו מקצוע אחר, או בקשו מהמורה שלכם לפתוח מרתון.' : 'נסו מקצוע אחר, או בקשו מהמורה שלכם לפתוח קבוצה.'}</p>
         </Empty>
       ) : (
         <div className="groups groups-page">{list.map((g) => <GroupCard key={g.id} group={g} />)}</div>
+      )}
+      </Pending>
       )}
       <div className="band-inline">
         <div><h2>מלמדים? פתחו קבוצה או מרתון</h2><p className="muted-text">למשל ״מרתון לבגרות 472״ ביום שישי, 90 ₪ לתלמיד. אתם קובעים מטרה, תאריך, מחיר ומספר מקומות.</p></div>
@@ -154,6 +159,7 @@ function Comments({ messages, isTutor, tutorPlaceholder, onSend }) {
 export function Group({ id }) {
   const { api, user, version, reload, requireLogin, notify } = useApp();
   const [group, loading] = useLoad(() => api.getGroup(id), [id, version]);
+  const pausing = useMinLoad('group' + id);
   const [seats, , , refreshSeats] = useLoad(() => api.mySeats(), [user?.id, version]);
   const [messages, , , refreshMsgs] = useLoad(() => api.listGroupMessages(id), [id, version]);
   const [joinMsg] = useLoad(() => (api.getGroupJoinMessage ? api.getGroupJoinMessage(id) : ''), [id, user?.id, version]);
@@ -163,7 +169,7 @@ export function Group({ id }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (loading && !group) return <main className="wrap page-pad"><Loading /></main>;
+  if (pausing || (loading && !group)) return <main className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
   if (!group) return <main className="wrap page-pad"><Empty title="הקבוצה לא נמצאה"><a className="btn btn-brand" href={to('groups')}>לכל הקבוצות</a></Empty></main>;
 
   const t = group.tutor;
