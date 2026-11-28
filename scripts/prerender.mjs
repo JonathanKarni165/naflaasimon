@@ -25,7 +25,13 @@ const template = readFileSync(join(DIST, 'index.html'), 'utf8');
 // Any other path (a tutor added after this build, a chat link) still opens the app. Written first, so it exists even if the data fetch fails.
 writeFileSync(join(DIST, '404.html'), template);
 
-function page({ path, title, description, image = OG, body, type = 'website', noindex = false }) {
+// Tells Google the site's name (shown above the result instead of the domain) and its logo.
+const LD = JSON.stringify([
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, alternateName: ['Nafal Haasimon', 'nafalhaasimon.co.il'], url: SITE, inLanguage: 'he' },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: NAME, alternateName: 'Nafal Haasimon', url: SITE, logo: SITE + 'logo-512.png', email: 'nafalaasimon@gmail.com', description: 'מורים פרטיים למתמטיקה ועוד. חיפוש מורים וקבוצות למידה ופנייה ישירה, בלי עמלה.' },
+]).replace(/</g, '\\u003c');
+
+function page({ path, title, description, image = OG, body, type = 'website', noindex = false, ld = '' }) {
   const url = SITE + path + (path ? '/' : '');
   const full = title ? `${title} | ${NAME}` : `${NAME} | מורים פרטיים למתמטיקה ועוד`;
   let html = template
@@ -38,7 +44,7 @@ function page({ path, title, description, image = OG, body, type = 'website', no
     .replace(/(<meta property="og:image:secure_url" content=")[^"]*/, `$1${esc(image)}`)
     .replace(/(<meta name="twitter:image" content=")[^"]*/, `$1${esc(image)}`)
     .replace(/(<meta property="og:type" content=")[^"]*/, `$1${type}`)
-    .replace('</head>', `<link rel="canonical" href="${esc(url)}">\n${noindex ? '<meta name="robots" content="noindex">\n' : ''}</head>`)
+    .replace('</head>', `<link rel="canonical" href="${esc(url)}">\n${noindex ? '<meta name="robots" content="noindex">\n' : ''}${ld ? `<script type="application/ld+json">${ld}</script>\n` : ''}</head>`)
     .replace('<div id="root"></div>', `<div id="root"><div class="prerender">${body}</div></div>`);
   if (image !== OG) html = html.replace(/<meta property="og:image:(width|height)"[^>]*>\n?/g, '');
   const file = join(DIST, path, 'index.html');
@@ -67,7 +73,7 @@ const realGroups = groups.filter((g) => !sampleGroup(g));
 const tutorItem = (t) => `<li>${link(`tutor/${t.id}`, t.name)}: ${esc(t.headline || '')} · ${esc((t.subjects || []).join(', '))} · ${esc(where(t))}</li>`;
 
 urls.push(page({
-  path: '', description: 'מורים פרטיים למתמטיקה ועוד. מחפשים לפי מקצוע, רמה ומיקום, משווים מחיר וביקורות ופונים ישירות למורה, בלי עמלה.',
+  path: '', ld: LD, description: 'מורים פרטיים למתמטיקה ועוד. מחפשים לפי מקצוע, רמה ומיקום, משווים מחיר וביקורות ופונים ישירות למורה, בלי עמלה.',
   body: `${nav}<h1>${NAME}: מורים פרטיים למתמטיקה ועוד</h1><p>מחפשים מורה פרטי לפי מקצוע ומיקום, משווים מחיר וביקורות, ופונים ישירות. בלי עמלה. יש גם קבוצות למידה ומרתונים לבגרות.</p>${real.length ? `<h2>מורים באתר</h2><ul>${real.map(tutorItem).join('')}</ul>` : ''}`,
 }));
 urls.push(page({
