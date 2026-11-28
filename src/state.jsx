@@ -217,6 +217,23 @@ export function useLoad(fn, deps) {
   return [state.data, state.loading, state.error, () => setN((x) => x + 1), loaded.current];
 }
 
+/**
+ * A short, deliberate pause before showing results. When the data is already here (cached lists, a filter
+ * change) the screen would swap instantly, which feels odd, so the coin spins for at least MIN_LOAD_MS.
+ * A real load that takes longer just keeps the coin until the data arrives (never longer than that).
+ * Returns true while the coin should show. A new key (new filters, another page) starts the pause again;
+ * quiet refreshes (new chat message, realtime update) keep the same key and never trigger it.
+ */
+export const MIN_LOAD_MS = 400;
+export function useMinLoad(key, ready = true) {
+  const [passed, setPassed] = useState(null);
+  useEffect(() => {
+    const t = setTimeout(() => setPassed(key), MIN_LOAD_MS);
+    return () => clearTimeout(t);
+  }, [key]);
+  return !ready || passed !== key;
+}
+
 /** The signed-in user's tutor profile (null for students). Shared by the menu, the header and the panel. */
 export function useMyTutor() {
   const { api, user, version } = useApp();
