@@ -100,6 +100,7 @@ export default function Search() {
           <Seg label="s-mode" value={f.mode} onChange={(mode) => { set({ mode, ...(mode === 'online' ? { city: '', origin: null, place: '', maxKm: 0, ...(f.sort === 'near' ? { sort: 'best' } : {}) } : {}) }); if (mode === 'online') setWhereText(''); }} options={[['any', 'לא משנה'], ['frontal', 'פרונטלי'], ['online', 'אונליין']]} />
         </div>
         <p className="muted-text head-meta">{results ? `${results.length} מורים` : ''}{f.city && f.origin ? ` · מרחקים מ${f.city === 'המיקום שלי' ? 'המיקום שלכם' : f.city}` : ''} · <span className="marathon-link">מחפשים מרתון או קבוצה? <a href={to('groups-marathons')}>לחיפוש מרתונים</a></span></p>
+        {tutors?.some((t) => t.isExample) ? <p className="early-note"><span className="early-coin" aria-hidden="true">🪙</span><span><strong>אנחנו רק בתחילת הדרך!</strong> בינתיים חלק מהמורים כאן הם לדוגמה (מסומנים באדום), כדי שתראו איך הכול עובד. לא מצאתם מורה אמיתי שמתאים לכם? <a href={to('contact')}>כתבו לנו</a> ונעזור למצוא.</span></p> : null}
       </div>
 
       <div className="search-layout">
