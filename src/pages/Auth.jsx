@@ -94,7 +94,7 @@ export default function Auth({ mode }) {
       {signup ? <p className="fine">בהמשך עם Google תתבקשו לאשר את <a href={to('terms')}>תנאי השימוש</a> ואת <a href={to('privacy')}>מדיניות הפרטיות</a>.</p> : null}
       <div className="login-or"><span>או עם מייל</span></div>
       <form className="auth-form" onSubmit={submit} noValidate>
-        {signup ? <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה</p> : null}
+        {signup ? <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה. שאר השדות לא חובה, אבל מילוי שלהם יעזור לנו לתת לכם חוויה טובה יותר.</p> : null}
         {signup ? (<>
           <label className="field-label" htmlFor="a-name">שם מלא <span className="req" aria-hidden="true">*</span></label>
           <input id="a-name" className="input" autoComplete="name" maxLength={60} value={f.name} onChange={set('name')} aria-invalid={!!errs.name} /><FieldErr k="name" />
