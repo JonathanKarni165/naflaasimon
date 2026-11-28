@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, go, to } from '../state.jsx';
 import { filterTutors, sortTutors, globalMean } from '../lib/ranking.js';
-import { GroupCard, Avatar, WherePicker, resolveWhere, TopicPicker } from '../components/ui.jsx';
+import { GroupCard, Avatar, WherePicker, resolveWhere, TopicPicker, SavedWhereNote, useSavedWhere } from '../components/ui.jsx';
 import { optionLabel } from '../data/topics.js';
 import { groupEnded } from '../lib/format.js';
 
@@ -20,7 +20,12 @@ export default function Home() {
   // The home search box always starts empty (grey "מקצוע לימוד"), not with the last search.
   const [subject, setSubject] = useState('');
   const [topic, setTopic] = useState('');
-  const [where, setWhere] = useState(filters.mode === 'online' ? '' : filters.city || filters.place || '');
+  // Starts with the place of the last search, or else the saved location (never replaces what was typed).
+  const [savedWhere, saveWhere] = useSavedWhere();
+  const [where, setWhere] = useState(filters.mode === 'online' ? '' : filters.city || filters.place || savedWhere);
+  const touched = useRef(false);
+  useEffect(() => { if (!touched.current && !where && savedWhere) setWhere(savedWhere); }, [savedWhere]); // eslint-disable-line react-hooks/exhaustive-deps
+  const typeWhere = (v) => { touched.current = true; setWhere(v); };
   const [kind, setKind] = useState('private');
   // Online / frontal / "לא משנה", carried to the search and groups pages.
   const [learn, setLearn] = useState(filters.mode === 'online' || filters.mode === 'frontal' ? filters.mode : 'any');
@@ -45,6 +50,8 @@ export default function Home() {
     e.preventDefault();
     if (kind === 'group') { setFilters((f) => ({ ...f, subject, topic, mode: learn })); go('groups'); return; }
     const w = resolveWhere(where);
+    // First search with a place and nothing saved yet: remember it for next time.
+    if (!savedWhere && where.trim() && learn !== 'online') saveWhere(where);
     setFilters((f) => ({ ...f, subject, topic, ...w, mode: learn !== 'any' ? learn : w.mode, sort: w.origin && learn !== 'online' ? 'near' : 'best' }));
     go('search');
   };
@@ -84,7 +91,8 @@ export default function Home() {
           <div className="row1">
             <div>
               <label className="field-label" htmlFor="home-where">איפה?</label>
-              <WherePicker id="home-where" value={where} onChange={setWhere} />
+              <WherePicker id="home-where" value={where} onChange={typeWhere} />
+              <SavedWhereNote value={where} onChange={typeWhere} inputId="home-where" />
             </div>
           </div>
           ) : null}
@@ -94,7 +102,7 @@ export default function Home() {
             <div className="seg seg-3" role="group" aria-labelledby="learn-label">
               <button type="button" aria-pressed={learn === 'any'} onClick={() => setLearn('any')}>לא משנה</button>
               <button type="button" aria-pressed={learn === 'frontal'} onClick={() => setLearn('frontal')}>פרונטלי</button>
-              <button type="button" aria-pressed={learn === 'online'} onClick={() => { setLearn('online'); setWhere(''); }}>אונליין</button>
+              <button type="button" aria-pressed={learn === 'online'} onClick={() => { setLearn('online'); typeWhere(''); }}>אונליין</button>
             </div>
           </div>
           <div>
