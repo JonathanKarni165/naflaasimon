@@ -126,6 +126,7 @@ function check({ data, error }) {
     if (m.includes('cannot join your own group')) throw new Error('אי אפשר להצטרף לקבוצה של עצמכם');
     if (m.includes('tutor details required')) throw new Error('חסרים פרטי חובה למורה: ' + (m.split('required:')[1] || 'שם, טלפון, כתובת, תאריך לידה ותמונה').trim());
     if (m.includes('cannot contact yourself')) throw new Error('אי אפשר לשלוח פנייה לעצמכם');
+    if (m.includes('example tutor')) throw new Error('זה פרופיל לדוגמה, ואי אפשר לפנות אליו או להירשם לקבוצה שלו');
     if (m.includes('not allowed')) throw new Error('אין הרשאה');
     if (m.includes('active group seats')) throw new Error('יש תלמידים שרשומים לקבוצה שלכם שעוד לא הסתיימה. כדי למחוק את החשבון, קודם בטלו את הקבוצה או הוציאו את הנרשמים ב"הקבוצות שלי", כדי שהם יקבלו הודעה.');
     if (m.includes('profiles_name_len')) throw new Error('השם צריך להיות בין 2 ל־60 תווים');
