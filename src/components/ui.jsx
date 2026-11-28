@@ -229,7 +229,8 @@ export function GroupCard({ group }) {
   const t = group.tutor;
   return (
     <article className="group">
-      <div className="g-top"><span className="units">{group.level || group.subject}</span>{t?.isExample ? <ExampleTag /> : null}<span className="g-when">{relDays(group.startDate) === 'כבר התחילה' ? 'פעילה' : `מתחילה ${relDays(group.startDate)}`}</span></div>
+      <div className="g-top"><span className="units">{group.level || group.subject}</span><span className="g-when">{relDays(group.startDate) === 'כבר התחילה' ? 'פעילה' : `מתחילה ${relDays(group.startDate)}`}</span></div>
+      {t?.isExample ? <div className="g-ex"><ExampleTag /></div> : null}
       <a className="g-title" href={to(`group-${group.id}`)}>{group.title}</a>
       <p className="t-meta">{dateLong(group.startDate)} · {group.time} · {group.sessions > 1 ? `${group.sessions} מפגשים` : 'מפגש אחד'} · {group.mode === 'online' ? 'אונליין' : group.city || 'פרונטלי'}</p>
       {t ? <p className="t-meta host"><Avatar tutor={t} className="host-img" size={40} />עם {t.name} <Verified tutor={t} /></p> : null}

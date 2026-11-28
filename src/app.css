@@ -1133,3 +1133,10 @@ h1 .example-tag { font-size: 14px; }
 .where-note svg { color: var(--purple); flex: none; }
 .where-note.muted { color: var(--muted, #7D7976); }
 .where-note .linkish { font-size: inherit; }
+
+/* Group card top row: pills never break inside; if space runs out the "starts in" text moves to its own line */
+.group .g-top { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; }
+.group .g-top .units, .group .g-top .g-when, .group .g-top > :not(.units):not(.g-when) { white-space: nowrap; flex: none; }
+.group .g-top .units { line-height: 1.7; }
+.group .g-top .g-when { margin-inline-start: auto; }
+.group .g-ex { display: flex; margin-top: -2px; }
