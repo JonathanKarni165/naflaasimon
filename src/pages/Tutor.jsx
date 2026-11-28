@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp, useLoad, to } from '../state.jsx';
+import { useApp, useLoad, useMinLoad, to } from '../state.jsx';
 import { bayesScore, globalMean } from '../lib/ranking.js';
 import { money, dateShort, rating1, reviewsLabel } from '../lib/format.js';
 import { Avatar, TutorBadges, Stars, StarRow, Verified, InquiryBox, GroupCard, WeekGrid, ConfirmButton, Loading, Empty, placeLabel, ReportTutor, MyTutorBadge, LESSON_PLACES, useMyTutorEntry, studentsLabel, ExampleTag } from '../components/ui.jsx';
@@ -10,12 +10,13 @@ export default function Tutor({ id }) {
   const [fresh, loading] = useLoad(() => api.getTutor(id), [id, version]);
   // The cached tutors list already holds this tutor, so the page draws at once and the fresh copy replaces it quietly.
   const tutor = fresh || (loading ? (tutors || []).find((t) => t.id === id) : null) || null;
+  const pausing = useMinLoad('tutor' + id);
   const [reviews, , , refreshReviews] = useLoad(() => api.listReviews(id), [id]);
   const myGroups = useMemo(() => (groups || []).filter((g) => g.tutorId === id), [groups, id]);
   const weighted = useMemo(() => (tutor && tutors ? bayesScore(tutor.ratingAvg, tutor.ratingCount, globalMean(tutors)) : null), [tutor, tutors]);
 
   // A full screen of room while the first load runs, so the footer does not jump up and down on a direct visit (CLS).
-  if (loading && !tutor) return <main className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
+  if (pausing || (loading && !tutor)) return <main className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
   if (!tutor) return <main className="wrap page-pad"><Empty title="המורה לא נמצא"><a className="btn btn-brand" href={to('search')}>חזרה לחיפוש</a></Empty></main>;
 
   const isOwner = user && (user.id === tutor.ownerId || user.isAdmin);

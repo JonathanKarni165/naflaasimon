@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp, useLoad, useMyTutor, go, to } from '../state.jsx';
+import { useApp, useLoad, useMyTutor, useMinLoad, go, to } from '../state.jsx';
 import { SUBJECTS, CITIES, GOALS, LESSON_COUNTS, labelOf, WEEK_DAYS, WEEK_DAY_NAMES } from '../data/constants.js';
 import { money, dateShort, dateLong, isPhone, weekdayMismatch } from '../lib/format.js';
-import { Avatar, Chips, Seg, ConfirmButton, Verified, Stars, Loading, Empty, Coin, SpamNote, StatusTag, InquiryChat, ChatOverlay, WaButton, VIA, viaOf, WeekGrid, ReportTutor, REPORT_REASONS, BirthDateInput, TermsCheck, TERMS_ERROR, declinedSeen, markDeclinedSeen, isDeclineSeen } from '../components/ui.jsx';
+import { Avatar, Chips, Seg, ConfirmButton, Verified, Stars, Loading, Empty, Coin, Pending, SpamNote, StatusTag, InquiryChat, ChatOverlay, WaButton, VIA, viaOf, WeekGrid, ReportTutor, REPORT_REASONS, BirthDateInput, TermsCheck, TERMS_ERROR, declinedSeen, markDeclinedSeen, isDeclineSeen } from '../components/ui.jsx';
 import { checkText, MESSAGES } from '../lib/moderation.js';
 import AdminStats from './Stats.jsx';
 import { subtopicsOf, schoolCoursesOf, TOPICS } from '../data/topics.js';
@@ -68,6 +68,8 @@ function PanelTabs() {
   const allowed = (k) => (!ADMIN_TABS.includes(k) || user.isAdmin) && (isTutor || !TUTOR_TABS.includes(k) || (becoming && k === 'panel'));
   const wanted = route.name === 'chat' ? 'panel-seats' : TABS.some(([k]) => k === route.name) && allowed(route.name) ? route.name : becoming ? 'panel' : isTutor ? 'panel' : 'panel-seats';
   const tab = wanted;
+  // Each tab opens with the short coin spin (the tab still loads its data underneath meanwhile).
+  const busy = useMinLoad(tab);
   // Personal details are shared, so remember which area the person came from.
   const readLast = () => { try { return sessionStorage.getItem('naflaasimon-area') || ''; } catch { return ''; } };
   let area = ADMIN_TABS.includes(tab) ? 'admin' : TUTOR_TABS.includes(tab) ? 'tutor' : tab === 'panel-seats' ? 'student' : (readLast() || (isTutor ? 'tutor' : 'student'));
@@ -89,6 +91,7 @@ function PanelTabs() {
       <nav className="tabs" aria-label={AREAS[area].label}>
         {tabs.map(([k, label]) => <a key={k} href={to(k === 'panel' && becoming ? 'panel-new' : k)} aria-current={tab === k ? 'page' : undefined}>{label}{k === 'panel-inbox' ? <FreshBadge /> : null}</a>)}
       </nav>
+      <Pending busy={busy}>
       {tab === 'panel' && <MyProfile />}
       {tab === 'panel-inbox' && <Inbox />}
       {tab === 'panel-groups' && <MyGroups />}
@@ -97,6 +100,7 @@ function PanelTabs() {
       {tab === 'panel-admin' && <AdminTutors />}
       {tab === 'panel-reports' && <AdminReports />}
       {tab === 'panel-stats' && <AdminStats />}
+      </Pending>
     </main>
   );
 }
