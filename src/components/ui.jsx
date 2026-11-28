@@ -1133,14 +1133,15 @@ export function ProfileSetup() {
         <form className="modal-body setup-form" onSubmit={save} noValidate>
           <Coin size={44} />
           <h2>ברוכים הבאים</h2>
-          <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. כל השאר לא חובה, והפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
-          <label className="field-label" htmlFor="su-name">שם</label>
-          <input id="su-name" className="input" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <label className="field-label" htmlFor="su-phone">טלפון (לא חובה)</label>
+          <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
+          <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה</p>
+          <label className="field-label" htmlFor="su-name">שם <span className="req" aria-hidden="true">*</span></label>
+          <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <label className="field-label" htmlFor="su-phone">טלפון</label>
           <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-          <label className="field-label" htmlFor="su-birth">תאריך לידה (לא חובה, אי אפשר לשנות אחר כך)</label>
+          <label className="field-label" htmlFor="su-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="su-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
-          <label className="field-label" htmlFor="su-area">אזור מגורים (לא חובה)</label>
+          <label className="field-label" htmlFor="su-area">אזור מגורים</label>
           <input id="su-area" className="input" list="su-cities" autoComplete="off" placeholder="עיר או שכונה" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} />
           <datalist id="su-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
           <p className="fine">המייל שלכם: <bdi>{user.email}</bdi></p>

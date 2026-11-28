@@ -307,3 +307,5 @@ img.avatar { object-fit: cover; padding: 0; background: #ddd; }
   .h-chip-tutor { inset-inline-end: 8px; } .h-chip-aha { inset-inline-start: 8px; }
   .hero-photo { margin-top: 16px; }
 }
+.req { color: #b3261e; font-weight: 700; }
+.req-note { margin: 0 0 4px; }
