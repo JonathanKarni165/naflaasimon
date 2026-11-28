@@ -1099,23 +1099,19 @@ export function NewPasswordDialog() {
 
 export function ProfileSetup() {
   const { user, api, notify } = useApp();
-  const [skipped, setSkipped] = useState(() => { try { return sessionStorage.getItem('naflaasimon-setup-skipped') === '1'; } catch { return false; } });
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
   const [agreeErr, setAgreeErr] = useState('');
   const ref = useRef(null);
-  const show = !!user && api.mode !== 'demo' && user.profileDone === false && !skipped;
+  const show = !!user && api.mode !== 'demo' && user.profileDone === false;
   useEffect(() => {
     const d = ref.current; if (!d) return;
     if (show && !d.open) { setF({ name: user.name || '', phone: user.phone || '', birthDate: '', area: user.area || '' }); d.showModal(); }
     if (!show && d.open) d.close();
   }, [show, user]);
-  // A name taken from the email ("dana+1") is what tutors would see, so the window can't be skipped until a real name is set.
   const emailName = (user?.email || '').split('@')[0];
-  const canSkip = !!user && (user.name || '').trim() !== emailName && (user.name || '').trim().length >= 2;
   const needAgree = () => { if (agree) return false; setAgreeErr(TERMS_ERROR); return true; };
-  const skip = () => { if (needAgree()) return; api.auth.acceptTerms?.().catch(() => {}); try { sessionStorage.setItem('naflaasimon-setup-skipped', '1'); } catch { /* private mode */ } setSkipped(true); };
   const save = async (e) => {
     e.preventDefault();
     if (needAgree()) return;
@@ -1128,7 +1124,7 @@ export function ProfileSetup() {
     setBusy(false);
   };
   return (
-    <dialog ref={ref} className="modal" onCancel={(e) => { e.preventDefault(); if (canSkip) skip(); }}>
+    <dialog ref={ref} className="modal" onCancel={(e) => e.preventDefault()}>
       {f ? (
         <form className="modal-body setup-form" onSubmit={save} noValidate>
           <Coin size={44} />
@@ -1146,7 +1142,7 @@ export function ProfileSetup() {
           <datalist id="su-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
           <p className="fine">המייל שלכם: <bdi>{user.email}</bdi></p>
           <TermsCheck id="su-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setAgreeErr(''); }} error={agreeErr} />
-          <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button>{canSkip ? <button type="button" className="btn btn-ghost" onClick={skip}>אחר כך</button> : null}</div>
+          <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button></div>
         </form>
       ) : null}
     </dialog>
