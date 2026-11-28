@@ -38,13 +38,25 @@ async function loadProfile(session) {
   };
 }
 
-const ready = sb.auth.getSession().then(async ({ data }) => { user = await loadProfile(data.session); listeners.forEach((cb) => cb(user)); });
+// Profile loads can finish out of order (e.g. accepting the terms fires an auth event while the welcome form is being saved).
+// Only the newest load may set the user, and a save cancels loads that started before it, so a stale read can't bring
+// back "profile not done" and reopen the welcome form. Setting up the account is one-way (the database enforces it too).
+let loadSeq = 0;
+async function refreshUser(session) {
+  const seq = ++loadSeq;
+  const next = await loadProfile(session);
+  if (seq !== loadSeq) return;
+  if (next && user && next.id === user.id && user.profileDone) next.profileDone = true;
+  user = next;
+  listeners.forEach((cb) => cb(user));
+}
+const ready = sb.auth.getSession().then(({ data }) => refreshUser(data.session));
 // "שכחתי סיסמה": the link in the mail signs the person in with a recovery session. The site then asks for a new password
 // (NewPasswordDialog in components/ui.jsx); without this the person was just signed in and never chose a password.
 let recovering = false;
 sb.auth.onAuthStateChange((e, session) => {
   if (e === 'PASSWORD_RECOVERY') { recovering = true; window.dispatchEvent(new Event('naflaasimon:recovery')); }
-  setTimeout(async () => { user = await loadProfile(session); listeners.forEach((cb) => cb(user)); }, 0);
+  setTimeout(() => refreshUser(session), 0);
 });
 
 function authError(e) {
@@ -264,7 +276,9 @@ export async function saveMyContact({ name, phone, birthDate, area, whatsappOpti
   if (area !== undefined) patch.area = (area || '').trim() || null;
   // A birth date can be set once; after that the database keeps the first value.
   if (birthDate && !u.birthDate) patch.birth_date = birthDate;
-  check(await sb.from('profiles').update(patch).eq('id', u.id));
+  const saved = check(await sb.from('profiles').update(patch).eq('id', u.id).select('id'));
+  if (!saved?.length) throw new Error('לא הצלחנו לשמור את הפרטים. רעננו את הדף ונסו שוב');
+  loadSeq++;
   user = { ...u, name: patch.name ?? u.name, phone: patch.phone !== undefined ? patch.phone || '' : u.phone, area: patch.area ?? u.area, whatsappOptin: patch.whatsapp_optin ?? u.whatsappOptin, birthDate: u.birthDate || birthDate || '', profileDone: true };
   listeners.forEach((cb) => cb(user));
   return user;
