@@ -907,35 +907,38 @@ const readWhere = () => { try { return localStorage.getItem(WHERE_KEY) || ''; } 
 export function useSavedWhere() {
   const { api, user } = useApp();
   const [local, setLocal] = useState(readWhere);
-  const saved = (user ? user.area || local : local).trim();
+  // Signed in: the area given when the account was opened (editable in "פרטים אישיים"). Guests: this browser.
+  const saved = (user ? user.area || '' : local).trim();
   const save = async (v) => {
     const t = (v || '').trim();
     try { if (t) localStorage.setItem(WHERE_KEY, t); else localStorage.removeItem(WHERE_KEY); } catch { /* private mode */ }
     setLocal(t);
     if (user && api.saveMyArea) { try { await api.saveMyArea(t); } catch { /* the browser copy still works */ } }
   };
-  return [saved, save];
+  return [saved, save, !!user];
 }
 
 /** Under the "איפה?" field: use the saved place or another one, or offer to save the one typed now. */
 export function SavedWhereNote({ value, onChange, inputId }) {
-  const [saved, save] = useSavedWhere();
+  const [saved, save, inAccount] = useSavedWhere();
   const [justSaved, setJustSaved] = useState(false);
   const v = (value || '').trim();
   const pin = <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
   const other = () => { onChange(''); setTimeout(() => document.getElementById(inputId)?.focus(), 0); };
   const keep = async () => { await save(v); setJustSaved(true); };
   if (justSaved && v && v === saved) return <p className="where-note">{pin}<span>נשמר. בפעם הבאה {v} כבר יחכה כאן</span></p>;
-  if (saved && v === saved) return <p className="where-note">{pin}<span>המיקום השמור שלכם</span><button type="button" className="linkish" onClick={other}>מיקום אחר</button></p>;
-  if (saved && v) return <p className="where-note">{pin}<button type="button" className="linkish" onClick={() => onChange(saved)}>חזרה ל{saved}</button><span aria-hidden="true">·</span><button type="button" className="linkish" onClick={keep}>לשמור את {v} כמיקום קבוע</button></p>;
-  if (saved) return <p className="where-note">{pin}<button type="button" className="linkish" onClick={() => onChange(saved)}>להשתמש במיקום השמור: {saved}</button></p>;
-  if (v) return <p className="where-note">{pin}<button type="button" className="linkish" onClick={keep}>לשמור את {v} לחיפוש הבא</button></p>;
-  return <p className="where-note muted">{pin}<span>איפה אתם גרים? נשמור את זה לחיפוש הבא</span></p>;
+  const mine = inAccount ? 'האזור מהחשבון שלכם' : 'המיקום השמור שלכם';
+  if (saved && v === saved) return <p className="where-note">{pin}<span>{mine}</span><button type="button" className="linkish" onClick={other}>מיקום אחר</button></p>;
+  // Searching somewhere else once doesn't change the account's area; that is edited in the personal details.
+  if (saved && v) return <p className="where-note">{pin}<button type="button" className="linkish" onClick={() => onChange(saved)}>חזרה ל{saved}</button>{inAccount ? null : <><span aria-hidden="true">·</span><button type="button" className="linkish" onClick={keep}>לשמור את {v} כמיקום קבוע</button></>}</p>;
+  if (saved) return <p className="where-note">{pin}<button type="button" className="linkish" onClick={() => onChange(saved)}>להשתמש ב{inAccount ? 'אזור מהחשבון' : 'מיקום השמור'}: {saved}</button></p>;
+  if (v) return <p className="where-note">{pin}<button type="button" className="linkish" onClick={keep}>{inAccount ? `לשמור את ${v} כאזור המגורים בחשבון` : `לשמור את ${v} לחיפוש הבא`}</button></p>;
+  return <p className="where-note muted">{pin}<span>{inAccount ? 'עוד לא מילאתם אזור מגורים בחשבון. בחרו מקום ונשמור אותו' : 'איפה אתם גרים? נשמור את זה לחיפוש הבא'}</span></p>;
 }
 
 /** "איפה?" field: type anything, or pick from the list (cities, online, everywhere). */
 export function WherePicker({ id, value, onChange, placeholder = 'עיר או שכונה' }) {
-  const [saved] = useSavedWhere();
+  const [saved, , user] = useSavedWhere();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const ref = useRef(null);
@@ -947,7 +950,7 @@ export function WherePicker({ id, value, onChange, placeholder = 'עיר או ש
   const q = picked ? '' : typed;
   const opts = [
     // The saved place comes first, so going back to it is one tap.
-    ...(saved && saved !== typed && !q ? [[saved, '📍 המיקום השמור: ' + saved]] : []),
+    ...(saved && saved !== typed && !q ? [[saved, '📍 ' + (user ? 'האזור מהחשבון: ' : 'המיקום השמור: ') + saved]] : []),
     // "אונליין" is chosen in "איך לומדים?", so the place list offers places only.
     ...WHERE_FIXED.filter(([v, l]) => v !== 'online' && (!q || l.includes(q))),
     ...CITIES.filter((c) => !q || c.name.includes(q)).map((c) => [c.name, c.name]),
