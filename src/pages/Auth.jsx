@@ -94,21 +94,22 @@ export default function Auth({ mode }) {
       {signup ? <p className="fine">בהמשך עם Google תתבקשו לאשר את <a href={to('terms')}>תנאי השימוש</a> ואת <a href={to('privacy')}>מדיניות הפרטיות</a>.</p> : null}
       <div className="login-or"><span>או עם מייל</span></div>
       <form className="auth-form" onSubmit={submit} noValidate>
+        {signup ? <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה</p> : null}
         {signup ? (<>
-          <label className="field-label" htmlFor="a-name">שם מלא</label>
+          <label className="field-label" htmlFor="a-name">שם מלא <span className="req" aria-hidden="true">*</span></label>
           <input id="a-name" className="input" autoComplete="name" maxLength={60} value={f.name} onChange={set('name')} aria-invalid={!!errs.name} /><FieldErr k="name" />
         </>) : null}
-        <label className="field-label" htmlFor="a-email">מייל</label>
+        <label className="field-label" htmlFor="a-email">מייל{signup ? <span className="req" aria-hidden="true"> *</span> : null}</label>
         <input id="a-email" className="input" type="email" dir="ltr" autoComplete="email" value={f.email} onChange={set('email')} aria-invalid={!!errs.email} /><FieldErr k="email" />
         {typo ? <p className="hint">התכוונתם ל־<button type="button" className="link-btn" onClick={() => setF({ ...f, email: typo })}><bdi dir="ltr">{typo}</bdi></button>?</p> : null}
-        <label className="field-label" htmlFor="a-pass">סיסמה{signup ? ' (לפחות 8 תווים, עם אות באנגלית ומספר)' : ''}</label>
+        <label className="field-label" htmlFor="a-pass">סיסמה{signup ? <><span className="req" aria-hidden="true"> *</span> <small className="muted-text">(לפחות 8 תווים, עם אות באנגלית ומספר)</small></> : null}</label>
         <input id="a-pass" className="input" type="password" dir="ltr" autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} aria-invalid={!!errs.password} /><FieldErr k="password" />
         {signup ? (<>
-          <label className="field-label" htmlFor="a-phone">טלפון (לא חובה)</label>
+          <label className="field-label" htmlFor="a-phone">טלפון</label>
           <input id="a-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={f.phone} onChange={set('phone')} aria-invalid={!!errs.phone} /><FieldErr k="phone" />
-          <label className="field-label" htmlFor="a-birth">תאריך לידה (לא חובה, אי אפשר לשנות אחר כך)</label>
+          <label className="field-label" htmlFor="a-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="a-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
-          <label className="field-label" htmlFor="a-area">אזור מגורים (לא חובה)</label>
+          <label className="field-label" htmlFor="a-area">אזור מגורים</label>
           <input id="a-area" className="input" list="a-cities" autoComplete="off" placeholder="עיר או שכונה" value={f.area} onChange={set('area')} />
           <datalist id="a-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
           <p className="fine">הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
