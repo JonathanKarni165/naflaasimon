@@ -1130,7 +1130,7 @@ export function ProfileSetup() {
           <Coin size={44} />
           <h2>ברוכים הבאים</h2>
           <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
-          <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה</p>
+          <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה. שאר השדות לא חובה, אבל מילוי שלהם יעזור לנו לתת לכם חוויה טובה יותר.</p>
           <label className="field-label" htmlFor="su-name">שם <span className="req" aria-hidden="true">*</span></label>
           <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <label className="field-label" htmlFor="su-phone">טלפון</label>
