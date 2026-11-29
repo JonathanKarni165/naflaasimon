@@ -30,7 +30,25 @@ const AREAS = {
 };
 
 export default function Panel() {
-  const { user, setLoginOpen } = useApp();
+  const { user, setLoginOpen, route } = useApp();
+  if (!user && route.name === 'panel-new') {
+    // The tutor sign-up link (/join/ or /panel-new/): one account, then straight to the tutor form.
+    return (
+      <main className="wrap page-pad">
+        <div className="panel-gate">
+          <Coin size={56} />
+          <h1>הצטרפות כמורה</h1>
+          <p className="muted-text">פותחים פרופיל מורה בחינם, ותלמידים פונים אליכם ישירות. בלי עמלות, בלי דמי מנוי.</p>
+          <ul className="check-list">
+            <li>נכנסים עם Google או עם מייל, וממלאים את הפרטים פעם אחת בטופס המורה</li>
+            <li>פניות מתלמידים מגיעות לתיבה אישית ולמייל, בלי לחשוף את הטלפון שלכם</li>
+            <li>אפשר לפתוח גם קבוצות למידה ומרתונים</li>
+          </ul>
+          <button type="button" className="btn btn-brand go" onClick={() => setLoginOpen(true)}>בואו נתחיל</button>
+        </div>
+      </main>
+    );
+  }
   if (!user) {
     return (
       <main className="wrap page-pad">

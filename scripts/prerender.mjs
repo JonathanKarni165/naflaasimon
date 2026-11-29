@@ -102,6 +102,9 @@ for (const [path, title, description] of [
   ['accessibility', 'הצהרת נגישות', 'הצהרת הנגישות של נפל האסימון ודרכי פנייה בנושא נגישות.'],
   ['contact', 'צור קשר', 'יצירת קשר עם צוות נפל האסימון.'],
 ]) urls.push(page({ path, title, description, body: `${nav}<h1>${esc(title)}</h1><p>${esc(description)}</p>` }));
+// The short link sent to tutors (the app moves it to /panel-new/). Own title for the WhatsApp/Facebook preview.
+page({ path: 'join', title: 'הצטרפות כמורה', description: 'פותחים פרופיל מורה בחינם בנפל האסימון, ותלמידים פונים אליכם ישירות. בלי עמלות.', noindex: true,
+  body: `${nav}<h1>הצטרפות כמורה</h1><p>פותחים פרופיל מורה בחינם, ותלמידים פונים אליכם ישירות. בלי עמלות.</p><p>${link('panel-new', 'להרשמה כמורה')}</p>` });
 
 for (const t of tutors) {
   const s = stat[t.id] || {};

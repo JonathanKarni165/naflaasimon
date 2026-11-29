@@ -1140,7 +1140,7 @@ function AuthFlow({ api, guest, onBack }) {
 }
 
 export function LoginModal() {
-  const { loginOpen, setLoginOpen, loginReason, loginGuest, api } = useApp();
+  const { loginOpen, setLoginOpen, loginReason, loginGuest, api, route } = useApp();
   useBackToClose(loginOpen, () => setLoginOpen(false));
   const [picking, setPicking] = useState(false);
   const [round, setRound] = useState(0);
@@ -1157,7 +1157,7 @@ export function LoginModal() {
         <button type="button" className="modal-x" onClick={() => setLoginOpen(false)} aria-label="סגירה">×</button>
         <Coin size={44} />
         <h2>כניסה לנפל האסימון</h2>
-        <p className="muted-text">{loginReason || 'מתחברים כדי לפנות למורים, לכתוב ביקורות ולהצטרף לקבוצות.'}</p>
+        <p className="muted-text">{loginReason || (route.name === 'panel-new' ? 'נכנסים או פותחים חשבון, ומשם ממשיכים ישר לטופס המורה.' : 'מתחברים כדי לפנות למורים, לכתוב ביקורות ולהצטרף לקבוצות.')}</p>
         {demo && !picking ? (
           <button type="button" className="btn btn-google" onClick={() => setPicking(true)}>{GOOGLE_ICON} המשך עם Google</button>
         ) : demo ? (
