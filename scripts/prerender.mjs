@@ -4,6 +4,7 @@
 // Also writes 404.html (any other path still opens the app), sitemap.xml and robots.txt.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { SUBJECTS } from '../src/data/constants.js';
 
 const DIST = 'dist';
 const SITE = (process.env.SITE_URL || 'https://nafalhaasimon.co.il/').replace(/\/?$/, '/');
@@ -72,9 +73,16 @@ const sampleGroup = (g) => !byId[g.tutor_id] || byId[g.tutor_id].is_example;
 const realGroups = groups.filter((g) => !sampleGroup(g));
 const tutorItem = (t) => `<li>${link(`tutor/${t.id}`, t.name)}: ${esc(t.headline || '')} · ${esc((t.subjects || []).join(', '))} · ${esc(where(t))}</li>`;
 
+// What the home page says, as plain text for search engines and AI tools that don't run JavaScript (same wording as Home.jsx).
+const HOME_TEXT = `<h2>איך זה עובד</h2><ol><li><b>מחפשים:</b> מקצוע, רמה ועיר. ממיינים לפי המומלצים, הכי קרוב או הכי מבוקש.</li><li><b>משווים:</b> מחיר פרונטלי ואונליין, ניסיון וביקורות של תלמידים.</li><li><b>שולחים פנייה:</b> נכנסים לחשבון (Google או מייל) ושולחים למורה פנייה. התשובה מחכה לכם באזור האישי.</li></ol>`
+  + `<h2>למה לסמוך עלינו</h2><ul><li><b>מורים מאומתים:</b> מורה עם סימן ✓ עבר בדיקה של תעודת זהות ותארים או תעודות הוראה.</li><li><b>דירוג שאי אפשר לנפח:</b> ביקורת אחת לכל חשבון, והדירוג מתחשב בכמות הביקורות.</li><li><b>ישר למורה, בלי עמלה:</b> שולחים פנייה מהפרופיל, המורה עונה באתר או בטלפון, ומשלמים לו ישירות. השימוש באתר חינם לתלמידים.</li></ul>`
+  + `<h2>לומדים בקבוצה, משלמים פחות</h2><p>מרתונים לבגרות וקבוצות קטנות עם מורה מאומת, בערך חצי מחיר משיעור פרטי. ${link('groups', 'לקבוצות הלמידה')}</p>`
+  + `<h2>מקצועות</h2><p>${esc(SUBJECTS.join(', '))}. פרונטלי או אונליין, מבגרות ועד קורסים באקדמיה.</p>`
+  + `<h2>מלמדים?</h2><p>פותחים פרופיל בכמה דקות ומקבלים פניות ישירות מתלמידים ומהורים, בלי עמלה.</p>`;
+
 urls.push(page({
   path: '', ld: LD, description: 'מורים פרטיים למתמטיקה ועוד. מחפשים לפי מקצוע, רמה ומיקום, משווים מחיר וביקורות ופונים ישירות למורה, בלי עמלה.',
-  body: `${nav}<h1>${NAME}: מורים פרטיים למתמטיקה ועוד</h1><p>מחפשים מורה פרטי לפי מקצוע ומיקום, משווים מחיר וביקורות, ופונים ישירות. בלי עמלה. יש גם קבוצות למידה ומרתונים לבגרות.</p>${real.length ? `<h2>מורים באתר</h2><ul>${real.map(tutorItem).join('')}</ul>` : ''}`,
+  body: `${nav}<h1>${NAME}: מורים פרטיים למתמטיקה ועוד</h1><p>מחפשים מורה פרטי לפי מקצוע ומיקום, משווים מחיר וביקורות, ופונים ישירות. בלי עמלה. יש גם קבוצות למידה ומרתונים לבגרות.</p>${HOME_TEXT}${real.length ? `<h2>מורים באתר</h2><ul>${real.map(tutorItem).join('')}</ul>` : ''}`,
 }));
 urls.push(page({
   path: 'search', title: 'חיפוש מורים פרטיים', description: `מורים פרטיים למתמטיקה, אנגלית, פיזיקה ועוד, פרונטלי ואונליין. משווים מחיר וביקורות ופונים ישירות.`,
