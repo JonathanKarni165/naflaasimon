@@ -597,9 +597,11 @@ export function InquiryBox({ tutor }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!f.via.length) { notify('בחרו לפחות דרך אחת שבה המורה יחזור אליכם', true); return; }
+    if (f.via.includes('phone') && !f.phone.trim()) { notify('בחרתם "טלפון / וואטסאפ": כתבו מספר טלפון', true); setEditDetails(true); return; }
     if (f.via.includes('phone') && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.via.includes('email') && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
-    if (!isPhone(f.phone)) { notify('כתבו מספר טלפון כדי שהמורה יוכל לחזור אליכם: ' + PHONE_HINT, true); setEditDetails(true); return; }
+    // The phone is required only when the tutor should call / WhatsApp back (chat and email work without it); if given, it must be valid.
+    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.email.trim() && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
     if (!f.lessons || !f.goal) { setStep(0); notify('בחרו כמה שיעורים ומה המטרה', true); return; }
     setBusy(true);
@@ -708,21 +710,21 @@ export function InquiryBox({ tutor }) {
                   </div>
                   {!editDetails ? (
                     <div className="my-details">
-                      <div><b>{f.name}</b><span className="muted-text"><bdi>{[f.phone, f.email].filter(Boolean).join(' · ') || 'חסר מספר טלפון'}</bdi></span></div>
+                      <div><b>{f.name}</b><span className="muted-text"><bdi>{[f.phone, f.email].filter(Boolean).join(' · ') || (f.via.includes('phone') ? 'חסר מספר טלפון' : '')}</bdi></span></div>
                       <button type="button" className="linkish small" onClick={() => setEditDetails(true)}>שינוי</button>
                     </div>
                   ) : (
                     <>
-                      <label className="field-label" htmlFor="iq-name">שם</label>
+                      <label className="field-label" htmlFor="iq-name">שם <span className="req" aria-hidden="true">*</span></label>
                       <input id="iq-name" className="input" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-                      <label className="field-label" htmlFor="iq-phone">טלפון</label>
-                      <input id="iq-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-                      <label className="field-label" htmlFor="iq-email">מייל</label>
-                      <input id="iq-email" className="input" type="email" autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+                      <label className="field-label" htmlFor="iq-phone">טלפון{f.via.includes('phone') ? <> <span className="req" aria-hidden="true">*</span></> : <small className="muted-text"> (לא חובה)</small>}</label>
+                      <input id="iq-phone" className="input" type="tel" required={f.via.includes('phone')} autoComplete="tel" inputMode="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+                      <label className="field-label" htmlFor="iq-email">מייל{f.via.includes('email') ? <> <span className="req" aria-hidden="true">*</span></> : null}</label>
+                      <input id="iq-email" className="input" type="email" required={f.via.includes('email')} autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
                       <label className="check-line"><input type="checkbox" checked={f.save} onChange={(e) => setF({ ...f, save: e.target.checked })} /> לשמור את הפרטים לפעם הבאה</label>
                     </>
                   )}
-                  <p className="hint share-note">הטלפון והמייל יופיעו למורה בפנייה, כדי שיוכל לחזור אליכם.</p>
+                  <p className="hint share-note">{f.phone.trim() ? 'הטלפון והמייל יופיעו למורה בפנייה, כדי שיוכל לחזור אליכם.' : 'המייל יופיע למורה בפנייה, כדי שיוכל לחזור אליכם.'}</p>
                   <span className="field-label">כך המורה יקבל את הפנייה</span>
                   <pre className="inq-preview">{buildInquiryText(tutor, f)}</pre>
                 </>
