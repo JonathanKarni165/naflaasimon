@@ -1175,3 +1175,9 @@ h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 
 .select-all { white-space: nowrap; }
 .subj-hits { margin: 8px 0 4px; }
 .form-end { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* Tutor sign-up: email code step at the end of the form */
+.code-step { display: grid; gap: 8px; width: 100%; max-width: 560px; background: var(--sun-soft); border: 2px solid var(--sun); border-radius: 12px; padding: 14px 16px; }
+.code-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.code-input { width: 11ch; font-size: 24px; letter-spacing: 6px; text-align: center; font-family: "Courier New", monospace; font-weight: 700; }
+.code-step .fine { margin: 0; }
