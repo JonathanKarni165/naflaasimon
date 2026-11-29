@@ -1157,3 +1157,14 @@ h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 
 
 /* Home search card: the first row lines up at the top, so the saved-location note under "איפה?" hangs below its field instead of lifting it */
 @media (min-width: 760px) { .search .card > .subjects, .search .card > .row1 { align-self: start; } }
+
+/* Tutor view: the name button shows a big photo that sticks out of the pill, and a black "מורה" end */
+.user-btn.is-tutor { height: 40px; padding: 0; padding-inline-start: 56px; gap: 10px; overflow: visible; }
+.user-btn.is-tutor > img, .user-btn.is-tutor > .acct-av { position: absolute; inset-inline-start: -6px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border: 2px solid var(--ink); font-size: 17px; }
+.user-btn .role-seg { align-self: stretch; display: flex; align-items: center; background: var(--ink); color: #fff; font-weight: 800; font-size: 14px; padding: 0 14px; border-start-end-radius: 999px; border-end-end-radius: 999px; margin-inline-end: -1px; }
+.user-btn.is-tutor .dot-new { inset-inline-start: 34px; }
+.role-tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: #fff; line-height: 1.6; }
+.user-pop .pop-switch { display: block; justify-self: center; color: var(--muted) !important; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 4px 6px; }
+.user-pop .pop-switch:hover { background: none; color: var(--purple) !important; }
+@media (max-width: 420px) { .user-btn.is-tutor { padding-inline-start: 44px; gap: 0; } .user-btn.is-tutor > img, .user-btn.is-tutor > .acct-av { width: 46px; height: 46px; inset-inline-start: -4px; } }
+@media (max-width: 759px) { .user-pop .pop-switch { color: #fff !important; font-size: 14px; } }

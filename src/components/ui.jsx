@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useMyTutor, useLoad, go, to, currentName } from '../state.jsx';
-import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
+import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, PHONE_HINT, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
 import { CITIES, NEIGHBORHOODS, WEEK_DAYS, WEEK_DAY_NAMES, DAY_SLOTS, LESSON_COUNTS, GOALS, slotLabel, labelOf } from '../data/constants.js';
 import { searchOptions, optionLabel, schoolCoursesOf, subtopicsOf } from '../data/topics.js';
 
@@ -486,7 +486,7 @@ export function GuestDialog() {
     const e2 = {};
     if (f.name.trim().length < 2) e2.name = 'כתבו את השם שלכם';
     if (!f.phone.trim()) e2.phone = 'כתבו מספר טלפון, למשל \u2066050-1234567\u2069';
-    else if (!isPhone(f.phone)) e2.phone = 'המספר לא נראה תקין. כתבו מספר ישראלי, למשל \u2066050-1234567\u2069';
+    else if (!isPhone(f.phone)) e2.phone = 'המספר לא נראה תקין. כתבו ' + PHONE_HINT;
     if (f.email.trim() && !isEmail(f.email)) e2.email = 'כתובת המייל לא נראית תקינה';
     if (!f.message.trim()) e2.message = 'כתבו הודעה קצרה למורה';
     if (!f.agree) e2.agree = TERMS_ERROR;
@@ -521,7 +521,7 @@ export function GuestDialog() {
             <input id="gr-name" className="input" autoComplete="name" required aria-invalid={!!errs.name} aria-describedby={errs.name ? 'gr-name-err' : undefined} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             {errs.name ? <p className="err" id="gr-name-err">{errs.name}</p> : null}
             <label className="field-label" htmlFor="gr-phone">טלפון (המורה יחזור אליכם אליו)</label>
-            <input id="gr-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" required aria-invalid={!!errs.phone} aria-describedby={errs.phone ? 'gr-phone-err' : undefined} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+            <input id="gr-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" required aria-invalid={!!errs.phone} aria-describedby={errs.phone ? 'gr-phone-err' : undefined} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
             {errs.phone ? <p className="err" id="gr-phone-err">{errs.phone}</p> : null}
             <label className="field-label" htmlFor="gr-email">מייל (לא חובה)</label>
             <input id="gr-email" className="input" type="email" dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
@@ -597,9 +597,9 @@ export function InquiryBox({ tutor }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!f.via.length) { notify('בחרו לפחות דרך אחת שבה המורה יחזור אליכם', true); return; }
-    if (f.via.includes('phone') && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069', true); setEditDetails(true); return; }
+    if (f.via.includes('phone') && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.via.includes('email') && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
-    if (!isPhone(f.phone)) { notify('כתבו מספר טלפון כדי שהמורה יוכל לחזור אליכם, למשל \u2066050-1234567\u2069', true); setEditDetails(true); return; }
+    if (!isPhone(f.phone)) { notify('כתבו מספר טלפון כדי שהמורה יוכל לחזור אליכם: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.email.trim() && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
     if (!f.lessons || !f.goal) { setStep(0); notify('בחרו כמה שיעורים ומה המטרה', true); return; }
     setBusy(true);
@@ -716,7 +716,7 @@ export function InquiryBox({ tutor }) {
                       <label className="field-label" htmlFor="iq-name">שם</label>
                       <input id="iq-name" className="input" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
                       <label className="field-label" htmlFor="iq-phone">טלפון</label>
-                      <input id="iq-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel" dir="ltr" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+                      <input id="iq-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
                       <label className="field-label" htmlFor="iq-email">מייל</label>
                       <input id="iq-email" className="input" type="email" autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
                       <label className="check-line"><input type="checkbox" checked={f.save} onChange={(e) => setF({ ...f, save: e.target.checked })} /> לשמור את הפרטים לפעם הבאה</label>
@@ -1157,7 +1157,7 @@ export function ProfileSetup() {
     if (!f.name.trim()) { notify('כתבו שם', true); return; }
     if (f.name.trim().length < 2 || f.name.trim().length > 60) { notify('השם צריך להיות בין 2 ל־60 תווים', true); return; }
     if (f.name.trim() === emailName) { notify('כתבו את השם שלכם, לא את המייל', true); return; }
-    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069', true); return; }
+    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); return; }
     setBusy(true);
     try { await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area }); notify('נשמר. ברוכים הבאים!'); api.auth.acceptTerms?.().catch(() => {}); } catch (err) { notify(err.message, true); }
     setBusy(false);
@@ -1173,7 +1173,7 @@ export function ProfileSetup() {
           <label className="field-label" htmlFor="su-name">שם <span className="req" aria-hidden="true">*</span></label>
           <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <label className="field-label" htmlFor="su-phone">טלפון</label>
-          <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+          <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
           <label className="field-label" htmlFor="su-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="su-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
           <label className="field-label" htmlFor="su-area">אזור מגורים</label>
@@ -1204,6 +1204,19 @@ const POP_ICONS = {
   admin: <Icon d={<><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></>} />,
 };
 
+// A tutor sees the site as a tutor by default; "היכנס בתור תלמיד" switches this browser to the student view.
+const VIEW_KEY = 'naflaasimon-student-view';
+export function useStudentView() {
+  const read = () => { try { return localStorage.getItem(VIEW_KEY) === '1'; } catch { return false; } };
+  const [on, setOn] = useState(read);
+  useEffect(() => { const f = () => setOn(read()); window.addEventListener('naflaasimon:view', f); return () => window.removeEventListener('naflaasimon:view', f); }, []);
+  const set = (v) => {
+    try { if (v) localStorage.setItem(VIEW_KEY, '1'); else localStorage.removeItem(VIEW_KEY); } catch { /* private mode */ }
+    setOn(v); window.dispatchEvent(new Event('naflaasimon:view'));
+  };
+  return [on, set];
+}
+
 export function UserMenu() {
   const { user, api, version } = useApp();
   // A red dot tells the student a tutor answered "לא מתאים" (until they open that conversation).
@@ -1214,6 +1227,9 @@ export function UserMenu() {
   const declinedNew = (myInq || []).filter((q) => q.status === 'declined' && !isDeclineSeen(q, seenDeclined)).length;
   const [mine] = useMyTutor();
   const isTutor = !!mine;
+  const [studentView, setStudentView] = useStudentView();
+  const tutorMode = isTutor && !studentView;
+  const switchView = (toStudent) => { setOpen(false); setStudentView(toStudent); go(toStudent ? 'panel-seats' : 'panel'); };
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -1230,31 +1246,35 @@ export function UserMenu() {
   }, [open]);
   return (
     <div className="user-menu" ref={ref}>
-      <button type="button" className="user-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {user.avatar ? <img src={user.avatar} alt="" /> : <span className="acct-av" style={{ background: avatarColor(user.id) }}>{initials(user.name)}</span>}
+      <button type="button" className={'user-btn' + (tutorMode ? ' is-tutor' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>
+        {(tutorMode && mine?.photo) || user.avatar ? <img src={(tutorMode && mine?.photo) || user.avatar} alt="" /> : <span className="acct-av" style={{ background: avatarColor(user.id) }}>{initials(user.name)}</span>}
         <span className="user-name">{user.name.split(' ')[0]}</span>
+        {tutorMode ? <span className="role-seg">מורה</span> : null}
         {declinedNew ? <span className="dot-new" aria-label="יש עדכון בשיחות שלך" /> : null}
       </button>
       {open ? (
         <div className="user-pop" role="dialog" aria-label="התפריט שלי">
           <div className="pop-head">
-            <b>{user.name}</b>{user.isAdmin ? <span className="tag brass">מנהל</span> : null}
+            <b>{user.name}</b>{tutorMode ? <span className="role-tag">מורה</span> : null}{user.isAdmin ? <span className="tag brass">מנהל</span> : null}
             <button type="button" className="pop-close" onClick={() => setOpen(false)} aria-label="סגירת התפריט">×</button>
           </div>
           {/* Each area is its own coloured box with an icon, so "פאנל מורה" and "פאנל תלמיד" are easy to tell apart. */}
-          {isTutor ? (
+          {/* A tutor sees only the tutor panel; "היכנס בתור תלמיד" at the bottom switches to the student view. */}
+          {tutorMode ? (
             <section className="pop-sec pop-tutor" aria-label="פאנל מורה">
               <span className="pop-title">{POP_ICONS.tutor}פאנל מורה</span>
               <a href={to('panel')} onClick={() => setOpen(false)}>פרופיל המורה שלי</a>
               <a href={to('panel-inbox')} onClick={() => setOpen(false)}>פניות מתלמידים</a>
               <a href={to('panel-groups')} onClick={() => setOpen(false)}>הקבוצות שלי</a>
+              <a href={to('panel-me')} onClick={() => setOpen(false)}>הפרטים האישיים שלי</a>
             </section>
-          ) : null}
-          <section className="pop-sec pop-student" aria-label="פאנל תלמיד">
-            <span className="pop-title">{POP_ICONS.student}{isTutor ? 'פאנל תלמיד' : 'החשבון שלי'}</span>
-            <a href={to('panel-seats')} onClick={() => setOpen(false)}>השיחות וההרשמות שלי{declinedNew ? <span className="badge"><bdi>{declinedNew}</bdi></span> : null}</a>
-            <a href={to('panel-me')} onClick={() => setOpen(false)}>הפרטים האישיים שלי</a>
-          </section>
+          ) : (
+            <section className="pop-sec pop-student" aria-label="החשבון שלי">
+              <span className="pop-title">{POP_ICONS.student}החשבון שלי</span>
+              <a href={to('panel-seats')} onClick={() => setOpen(false)}>השיחות וההרשמות שלי{declinedNew ? <span className="badge"><bdi>{declinedNew}</bdi></span> : null}</a>
+              <a href={to('panel-me')} onClick={() => setOpen(false)}>הפרטים האישיים שלי</a>
+            </section>
+          )}
           {user.isAdmin ? (
             <section className="pop-sec pop-admin" aria-label="ניהול האתר">
               <span className="pop-title">{POP_ICONS.admin}ניהול האתר</span>
@@ -1263,6 +1283,7 @@ export function UserMenu() {
             </section>
           ) : null}
           <button type="button" className="pop-out" onClick={() => { setOpen(false); api.auth.signOut(); }}>התנתקות</button>
+          {isTutor ? <button type="button" className="pop-switch" onClick={() => switchView(tutorMode)}>{tutorMode ? 'היכנס בתור תלמיד' : 'חזרה לתצוגת מורה'}</button> : null}
         </div>
       ) : null}
     </div>
