@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cityByName } from '../data/constants.js';
 import { coursesFromLegacy } from '../data/topics.js';
 
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_CLIENT_ID, GOOGLE_BUTTON_HOSTS } from './config.js';
 
 // PKCE: the sign-in result comes back as ?code=... in the query string. The default (implicit) flow appends
 // #access_token=... to the address, which collides with this site's #hash routes and silently drops the login.
@@ -75,6 +75,12 @@ export const auth = {
   current: () => user,
   ready,
   onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
+  // Google's own button signs in on the page itself (no trip through the Supabase address); see GoogleButton in components/ui.jsx.
+  google: { clientId: GOOGLE_CLIENT_ID, hosts: GOOGLE_BUTTON_HOSTS },
+  async signInWithGoogleIdToken(token, nonce) {
+    const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    if (error) throw new Error(authError(error));
+  },
   async signInWithGoogle() {
     // Google always returns to the site's home address (the one allowed in Supabase); the page you were on is restored after sign-in.
     try { sessionStorage.setItem('naflaasimon-oauth-return', window.location.pathname); } catch { /* private mode */ }
