@@ -1,5 +1,6 @@
 // Real backend: Supabase (Postgres + Google sign-in + storage). Same interface as api/demo.js.
 import { MESSAGES } from '../lib/moderation.js';
+import { cleanPhone } from '../lib/format.js';
 import { createClient } from '@supabase/supabase-js';
 import { cityByName } from '../data/constants.js';
 import { coursesFromLegacy } from '../data/topics.js';
@@ -84,7 +85,7 @@ export const auth = {
   /** Sign-up with email + password. Supabase mails a confirmation link; the account works once it is clicked. */
   async signUpEmail({ email, password, name, phone, birthDate, area }) {
     const emailRedirectTo = window.location.origin + import.meta.env.BASE_URL;
-    const data = { full_name: name || '', signup_form: 'true', terms_accepted: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(phone ? { phone } : {}), ...(birthDate ? { birth_date: birthDate } : {}), ...(area ? { area } : {}) };
+    const data = { full_name: name || '', signup_form: 'true', terms_accepted: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(phone ? { phone: cleanPhone(phone) } : {}), ...(birthDate ? { birth_date: birthDate } : {}), ...(area ? { area } : {}) };
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo, data } });
     if (error) throw new Error(authError(error));
     return { needsConfirm: !res.session };
@@ -259,7 +260,7 @@ async function attachTutors(list) {
 export async function sendInquiry({ tutorId, name, phone, email, contactVia, subject, level, mode, lessons, goal, slots, message }) {
   const u = need();
   const row = check(await sb.from('inquiries').insert({
-    tutor_id: tutorId, user_id: u.id, name, phone: phone || null, email: email || null, contact_via: contactVia || ['site'],
+    tutor_id: tutorId, user_id: u.id, name, phone: cleanPhone(phone) || null, email: email || null, contact_via: contactVia || ['site'],
     subject: subject || null, level: level || null, mode: mode ?? null, message,
     ...(lessons ? { lessons } : {}), ...(goal ? { goal } : {}), ...((slots || []).length ? { slots } : {}),
   }).select().single());
@@ -280,7 +281,7 @@ export async function saveMyArea(area) {
 export async function saveMyContact({ name, phone, birthDate, area, whatsappOptin }) {
   const u = need();
   // Once an account is set up the name is fixed (the database enforces it); the phone can still change.
-  const patch = { profile_done: true, phone: (phone || '').trim() || null };
+  const patch = { profile_done: true, phone: cleanPhone(phone) || null };
   if (!u.profileDone) patch.name = (name || u.name).trim();
   if (whatsappOptin !== undefined) patch.whatsapp_optin = !!whatsappOptin;
   if (area !== undefined) patch.area = (area || '').trim() || null;
@@ -342,7 +343,7 @@ export async function saveTutor(input) {
     row.owner_id = input.forSelf || !u.isAdmin ? u.id : null;
     saved = check(await sb.from('tutors').insert(row).select().single());
   }
-  const { error } = await sb.from('tutor_contacts').upsert({ tutor_id: saved.id, phone: input.phone || '', birth_date: input.birthDate || null, address: input.address || null });
+  const { error } = await sb.from('tutor_contacts').upsert({ tutor_id: saved.id, phone: cleanPhone(input.phone), birth_date: input.birthDate || null, address: input.address || null });
   if (error) {
     if (isNew) await sb.from('tutors').delete().eq('id', saved.id); // don't leave a half-filled application behind
     check({ error });
@@ -445,7 +446,7 @@ export async function saveGroup(input) {
 export async function deleteGroup(id) { need(); check(await sb.from('groups').delete().eq('id', id)); return true; }
 export async function joinGroup(groupId, { name, phone, note }) {
   need();
-  return check(await sb.rpc('join_group', { g: groupId, p_name: name, p_phone: phone, p_note: note || '' }));
+  return check(await sb.rpc('join_group', { g: groupId, p_name: name, p_phone: cleanPhone(phone), p_note: note || '' }));
 }
 export async function setSeatStatus(seatId, status) {
   need();
@@ -492,7 +493,7 @@ export async function sendGuestRequest({ tutorId, groupId, name, phone, email, m
   } catch { throw new Error('אין חיבור לאינטרנט. נסו שוב'); }
   if (r.ok) return true;
   const e = await r.json().catch(() => ({}));
-  const msgs = { name: 'כתבו שם', phone: 'בדקו את מספר הטלפון, למשל 050-1234567', email: 'בדקו את כתובת המייל', message: 'כתבו הודעה קצרה למורה', rate: 'נשלחו הרבה פניות. נסו שוב מאוחר יותר', moderation: 'ההודעה לא עברה את בדיקת התוכן. הסירו קישורים ומילים לא ראויות' };
+  const msgs = { name: 'כתבו שם', phone: 'בדקו את מספר הטלפון: מספר ישראלי או מספר מחו״ל עם +', email: 'בדקו את כתובת המייל', message: 'כתבו הודעה קצרה למורה', rate: 'נשלחו הרבה פניות. נסו שוב מאוחר יותר', moderation: 'ההודעה לא עברה את בדיקת התוכן. הסירו קישורים ומילים לא ראויות' };
   throw new Error(msgs[e.error] || 'משהו השתבש, נסו שוב');
 }
 export async function tutorGuestRequests() {

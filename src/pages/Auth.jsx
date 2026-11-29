@@ -3,7 +3,7 @@ import { useApp, go } from '../state.jsx';
 import { Coin, GOOGLE_ICON, SpamNote, rememberReturn, BirthDateInput, InAppNote, TermsCheck, TERMS_ERROR } from '../components/ui.jsx';
 import { to } from '../state.jsx';
 import { CITIES } from '../data/constants.js';
-import { isEmail, isPhone, emailTypo, passwordProblem } from '../lib/format.js';
+import { isEmail, isPhone, PHONE_PLACEHOLDER, PHONE_HINT, emailTypo, passwordProblem } from '../lib/format.js';
 
 function leave() {
   let to = '';
@@ -46,7 +46,7 @@ export default function Auth({ mode }) {
     if (!isEmail(f.email.trim())) x.email = 'כתבו כתובת מייל תקינה, למשל \u2066name@gmail.com\u2069';
     if (signup && passwordProblem(f.password)) x.password = passwordProblem(f.password);
     if (!signup && !f.password) x.password = 'כתבו סיסמה';
-    if (signup && f.phone.trim() && !isPhone(f.phone)) x.phone = 'בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069';
+    if (signup && f.phone.trim() && !isPhone(f.phone)) x.phone = 'בדקו את מספר הטלפון: ' + PHONE_HINT;
     if (signup && !f.agree) x.agree = TERMS_ERROR;
     setErrs(x);
     if (Object.keys(x).length) return;
@@ -106,7 +106,7 @@ export default function Auth({ mode }) {
         <input id="a-pass" className="input" type="password" dir="ltr" autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} aria-invalid={!!errs.password} /><FieldErr k="password" />
         {signup ? (<>
           <label className="field-label" htmlFor="a-phone">טלפון</label>
-          <input id="a-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={f.phone} onChange={set('phone')} aria-invalid={!!errs.phone} /><FieldErr k="phone" />
+          <input id="a-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder={PHONE_PLACEHOLDER} value={f.phone} onChange={set('phone')} aria-invalid={!!errs.phone} /><FieldErr k="phone" />
           <label className="field-label" htmlFor="a-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="a-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
           <label className="field-label" htmlFor="a-area">אזור מגורים</label>

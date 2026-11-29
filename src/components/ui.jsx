@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useMyTutor, useLoad, go, to, currentName } from '../state.jsx';
-import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
+import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, PHONE_PLACEHOLDER, PHONE_HINT, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
 import { CITIES, NEIGHBORHOODS, WEEK_DAYS, WEEK_DAY_NAMES, DAY_SLOTS, LESSON_COUNTS, GOALS, slotLabel, labelOf } from '../data/constants.js';
 import { searchOptions, optionLabel, schoolCoursesOf, subtopicsOf } from '../data/topics.js';
 
@@ -486,7 +486,7 @@ export function GuestDialog() {
     const e2 = {};
     if (f.name.trim().length < 2) e2.name = 'כתבו את השם שלכם';
     if (!f.phone.trim()) e2.phone = 'כתבו מספר טלפון, למשל \u2066050-1234567\u2069';
-    else if (!isPhone(f.phone)) e2.phone = 'המספר לא נראה תקין. כתבו מספר ישראלי, למשל \u2066050-1234567\u2069';
+    else if (!isPhone(f.phone)) e2.phone = 'המספר לא נראה תקין. כתבו ' + PHONE_HINT;
     if (f.email.trim() && !isEmail(f.email)) e2.email = 'כתובת המייל לא נראית תקינה';
     if (!f.message.trim()) e2.message = 'כתבו הודעה קצרה למורה';
     if (!f.agree) e2.agree = TERMS_ERROR;
@@ -521,7 +521,7 @@ export function GuestDialog() {
             <input id="gr-name" className="input" autoComplete="name" required aria-invalid={!!errs.name} aria-describedby={errs.name ? 'gr-name-err' : undefined} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             {errs.name ? <p className="err" id="gr-name-err">{errs.name}</p> : null}
             <label className="field-label" htmlFor="gr-phone">טלפון (המורה יחזור אליכם אליו)</label>
-            <input id="gr-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" required aria-invalid={!!errs.phone} aria-describedby={errs.phone ? 'gr-phone-err' : undefined} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+            <input id="gr-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder={PHONE_PLACEHOLDER} required aria-invalid={!!errs.phone} aria-describedby={errs.phone ? 'gr-phone-err' : undefined} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
             {errs.phone ? <p className="err" id="gr-phone-err">{errs.phone}</p> : null}
             <label className="field-label" htmlFor="gr-email">מייל (לא חובה)</label>
             <input id="gr-email" className="input" type="email" dir="ltr" autoComplete="email" aria-invalid={!!errs.email} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
@@ -597,9 +597,9 @@ export function InquiryBox({ tutor }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!f.via.length) { notify('בחרו לפחות דרך אחת שבה המורה יחזור אליכם', true); return; }
-    if (f.via.includes('phone') && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069', true); setEditDetails(true); return; }
+    if (f.via.includes('phone') && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.via.includes('email') && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
-    if (!isPhone(f.phone)) { notify('כתבו מספר טלפון כדי שהמורה יוכל לחזור אליכם, למשל \u2066050-1234567\u2069', true); setEditDetails(true); return; }
+    if (!isPhone(f.phone)) { notify('כתבו מספר טלפון כדי שהמורה יוכל לחזור אליכם: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.email.trim() && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
     if (!f.lessons || !f.goal) { setStep(0); notify('בחרו כמה שיעורים ומה המטרה', true); return; }
     setBusy(true);
@@ -716,7 +716,7 @@ export function InquiryBox({ tutor }) {
                       <label className="field-label" htmlFor="iq-name">שם</label>
                       <input id="iq-name" className="input" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
                       <label className="field-label" htmlFor="iq-phone">טלפון</label>
-                      <input id="iq-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel" dir="ltr" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+                      <input id="iq-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel" dir="ltr" placeholder={PHONE_PLACEHOLDER} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
                       <label className="field-label" htmlFor="iq-email">מייל</label>
                       <input id="iq-email" className="input" type="email" autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
                       <label className="check-line"><input type="checkbox" checked={f.save} onChange={(e) => setF({ ...f, save: e.target.checked })} /> לשמור את הפרטים לפעם הבאה</label>
@@ -1157,7 +1157,7 @@ export function ProfileSetup() {
     if (!f.name.trim()) { notify('כתבו שם', true); return; }
     if (f.name.trim().length < 2 || f.name.trim().length > 60) { notify('השם צריך להיות בין 2 ל־60 תווים', true); return; }
     if (f.name.trim() === emailName) { notify('כתבו את השם שלכם, לא את המייל', true); return; }
-    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069', true); return; }
+    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); return; }
     setBusy(true);
     try { await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area }); notify('נשמר. ברוכים הבאים!'); api.auth.acceptTerms?.().catch(() => {}); } catch (err) { notify(err.message, true); }
     setBusy(false);
@@ -1173,7 +1173,7 @@ export function ProfileSetup() {
           <label className="field-label" htmlFor="su-name">שם <span className="req" aria-hidden="true">*</span></label>
           <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <label className="field-label" htmlFor="su-phone">טלפון</label>
-          <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+          <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder={PHONE_PLACEHOLDER} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
           <label className="field-label" htmlFor="su-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="su-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
           <label className="field-label" htmlFor="su-area">אזור מגורים</label>

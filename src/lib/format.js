@@ -52,7 +52,30 @@ export const avatarColor = (id = '') => AVATAR_COLORS[[...String(id)].reduce((a,
 const dft = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const dateTime = (iso) => (iso ? dft.format(new Date(iso)) : '');
 
-export const isPhone = (p) => /^0\d{8,9}$/.test(String(p || '').replace(/[\s-]/g, ''));
+/**
+ * Phone numbers: Israeli (050-1234567, 03-1234567), Israeli in international form (+972 50 123 4567, 00972…),
+ * or any other country with a + and its code (+44 7700 900123). Spaces, dashes, dots and brackets are fine.
+ */
+export function cleanPhone(p) {
+  const raw = String(p || '').trim();
+  if (!raw) return '';
+  let d = raw.replace(/[^\d+]/g, '');
+  if (d.startsWith('00')) d = '+' + d.slice(2);
+  if (d.startsWith('+972')) { const rest = d.slice(4).replace(/^0/, ''); d = '0' + rest; }
+  if (d.startsWith('+')) return '+' + d.slice(1).replace(/\D/g, '');
+  if (/^5\d{8}$/.test(d)) d = '0' + d; // 501234567, the leading 0 dropped
+  // Israeli numbers are kept in the familiar local form: 050-1234567 / 03-1234567.
+  if (/^05\d{8}$/.test(d) || /^07\d{8}$/.test(d)) return d.slice(0, 3) + '-' + d.slice(3);
+  if (/^0[2-9]\d{7}$/.test(d)) return d.slice(0, 2) + '-' + d.slice(2);
+  return d;
+}
+export const isPhone = (p) => {
+  const c = cleanPhone(p);
+  if (c.startsWith('+')) return /^\+[1-9]\d{6,14}$/.test(c);
+  return /^0\d{1,2}-?\d{7}$/.test(c);
+};
+export const PHONE_PLACEHOLDER = '050-1234567 / +44…';
+export const PHONE_HINT = 'מספר ישראלי, למשל \u2066050-1234567\u2069, או מספר מחו״ל עם קידומת, למשל \u2066+44 7700 900123\u2069';
 export const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
 
 /** A group has ended once its last weekly session is in the past (a marathon: once its day has passed). */

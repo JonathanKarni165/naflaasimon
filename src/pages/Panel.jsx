@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useLoad, useMyTutor, useMinLoad, go, to } from '../state.jsx';
 import { SUBJECTS, CITIES, GOALS, LESSON_COUNTS, labelOf, WEEK_DAYS, WEEK_DAY_NAMES } from '../data/constants.js';
-import { money, dateShort, dateLong, isPhone, weekdayMismatch } from '../lib/format.js';
+import { money, dateShort, dateLong, isPhone, PHONE_PLACEHOLDER, PHONE_HINT, weekdayMismatch } from '../lib/format.js';
 import { Avatar, Chips, Seg, ConfirmButton, Verified, Stars, Loading, Empty, Coin, Pending, SpamNote, StatusTag, InquiryChat, ChatOverlay, WaButton, VIA, viaOf, WeekGrid, ReportTutor, REPORT_REASONS, BirthDateInput, TermsCheck, TERMS_ERROR, declinedSeen, markDeclinedSeen, isDeclineSeen } from '../components/ui.jsx';
 import { checkText, MESSAGES } from '../lib/moderation.js';
 import AdminStats from './Stats.jsx';
@@ -331,7 +331,7 @@ function MyDetails() {
   const save = async (e) => {
     e.preventDefault();
     if (!f.name.trim()) { notify('כתבו שם', true); return; }
-    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון, למשל \u2066050-1234567\u2069', true); return; }
+    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); return; }
     setBusy(true);
     try { await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area, whatsappOptin: f.whatsappOptin }); notify('הפרטים נשמרו'); } catch (err) { notify(err.message, true); }
     setBusy(false);
@@ -344,7 +344,7 @@ function MyDetails() {
       <input id="me-name" className="input" autoComplete="name" disabled={lockName} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       {lockName ? <p className="hint">שם אי אפשר לשנות אחרי פתיחת החשבון. לתיקון פנו אלינו.</p> : null}
       <label className="field-label" htmlFor="me-phone">טלפון</label>
-      <input id="me-phone" className="input" type="tel" autoComplete="tel" inputMode="tel" dir="ltr" placeholder="050-1234567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+      <input id="me-phone" className="input" type="tel" autoComplete="tel" inputMode="tel" dir="ltr" placeholder={PHONE_PLACEHOLDER} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
       <label className="field-label" htmlFor="me-birth">תאריך לידה</label>
       <BirthDateInput id="me-birth" disabled={!!user.birthDate} value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
       <p className="hint">{user.birthDate ? 'תאריך לידה אי אפשר לשנות אחרי שנקבע. לתיקון פנו אלינו.' : 'לא חובה. אחרי השמירה אי אפשר לשנות אותו.'}</p>
@@ -438,7 +438,7 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
       if (why) e[k] = MESSAGES[why];
     }
     if (askTerms && !agree) e.agree = TERMS_ERROR;
-    if (strict || t.phone) { if (!/^0\d{1,2}-?\d{7}$/.test((t.phone || '').replace(/\s/g, ''))) e.phone = 'מספר טלפון ישראלי, למשל \u2066050-1234567\u2069'; }
+    if (strict || t.phone) { if (!isPhone(t.phone)) e.phone = PHONE_HINT; }
     setErrors(e);
     return !Object.keys(e).length;
   };
@@ -487,7 +487,7 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
         </div>
         <div className="f2">
           <div><label className="field-label" htmlFor="tf-name">שם מלא</label><input id="tf-name" className="input" disabled={locked} value={t.name} onChange={(e) => set({ name: e.target.value })} /><Err k="name" />{locked ? <p className="hint">שם ותאריך לידה לא ניתנים לשינוי אחרי אישור. לתיקון פנו אלינו.</p> : null}</div>
-          <div><label className="field-label" htmlFor="tf-phone">טלפון (לא מוצג באתר, רק לצוות)</label><input id="tf-phone" className="input" dir="ltr" inputMode="tel" placeholder="050-1234567" value={t.phone} onChange={(e) => set({ phone: e.target.value })} /><Err k="phone" /></div>
+          <div><label className="field-label" htmlFor="tf-phone">טלפון (לא מוצג באתר, רק לצוות)</label><input id="tf-phone" className="input" dir="ltr" inputMode="tel" placeholder={PHONE_PLACEHOLDER} value={t.phone} onChange={(e) => set({ phone: e.target.value })} /><Err k="phone" /></div>
         </div>
         <div className="f2">
           <div><label className="field-label" htmlFor="tf-birth">תאריך לידה (לא מוצג באתר)</label><BirthDateInput id="tf-birth" disabled={locked} value={t.birthDate || ''} onChange={(v) => set({ birthDate: v })} /><Err k="birthDate" /></div>
