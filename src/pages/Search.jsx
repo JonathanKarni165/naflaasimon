@@ -20,7 +20,7 @@ export default function Search() {
   const results = useMemo(() => {
     if (!tutors) return null;
     const list = f.sort === 'best'
-      ? blendedRank(filterTutors(tutors, f), { q: f.q, topic: f.topic, origin: f.origin, mode: f.mode })
+      ? blendedRank(filterTutors(tutors, f), { q: f.q, subject: f.subject, topic: f.topic, origin: f.origin, mode: f.mode })
       : queryFirst(topicFirst(sortTutors(filterTutors(tutors, f), f.sort, { origin: f.origin, mode: f.mode }), f.topic), f.q);
     // Real tutors always come before the sample profiles (marked "לדוגמה").
     return [...list.filter((t) => !t.isExample), ...list.filter((t) => t.isExample)];
@@ -54,7 +54,7 @@ export default function Search() {
       subject: p.get('subject') || '', topic: p.get('topic') || '', q: p.get('q') || '',
       mode: ['online', 'frontal'].includes(p.get('mode')) ? p.get('mode') : (wr.mode === 'online' ? 'online' : 'any'),
       sort: ['near', 'popular'].includes(p.get('sort')) ? p.get('sort') : 'best',
-      maxPrice: Number(p.get('price')) || 0, maxKm: Number(p.get('km')) || 0,
+      minPrice: Number(p.get('pmin')) || 0, maxPrice: Number(p.get('price')) || 0, maxKm: Number(p.get('km')) || 0,
     }));
     if (w) setWhereText(w);
     fromUrl.current = true;
@@ -69,6 +69,7 @@ export default function Search() {
     const w = whereText && whereText !== 'online' ? whereText : '';
     if (w) p.set('where', w);
     if (f.sort !== 'best') p.set('sort', f.sort);
+    if (f.minPrice) p.set('pmin', String(f.minPrice));
     if (f.maxPrice) p.set('price', String(f.maxPrice));
     if (f.maxKm) p.set('km', String(f.maxKm));
     const qs = p.toString();
@@ -83,7 +84,7 @@ export default function Search() {
   // A short coin spin whenever the search changes (and on arrival), so results never just blink in.
   const busy = useMinLoad(JSON.stringify(f), !!results);
 
-  const activeCount = [f.maxPrice, f.maxKm, f.q, f.place].filter(Boolean).length;
+  const activeCount = [f.minPrice || f.maxPrice, f.maxKm, f.q, f.place].filter(Boolean).length;
 
   return (
     <main className="wrap page-pad">
@@ -148,10 +149,26 @@ export default function Search() {
                 </div>
               ) : null}
 
-              <div className="f-field">
-              <label className="field-label" htmlFor="f-price">מחיר לשעה עד: {f.maxPrice ? `${f.maxPrice} ₪` : 'ללא הגבלה'}</label>
-              <input id="f-price" type="range" min="0" max="250" step="10" value={f.maxPrice} onChange={(e) => set({ maxPrice: Number(e.target.value) })} />
-              </div>
+              <fieldset className="f-field price-range">
+                <legend className="field-label">מחיר לשעה</legend>
+                <div className="price-row">
+                  <label className="price-box">
+                    <span>מ־</span>
+                    <input id="f-pmin" type="number" inputMode="numeric" min="0" step="10" value={f.minPrice || ''} aria-label="מחיר מינימלי לשעה"
+                      onChange={(e) => set({ minPrice: Math.max(0, Number(e.target.value) || 0) })} />
+                    <span>₪</span>
+                  </label>
+                  <span className="price-dash" aria-hidden="true">–</span>
+                  <label className="price-box">
+                    <span>עד</span>
+                    <input id="f-price" type="number" inputMode="numeric" min="0" step="10" value={f.maxPrice || ''} aria-label="מחיר מקסימלי לשעה"
+                      onChange={(e) => set({ maxPrice: Math.max(0, Number(e.target.value) || 0) })} />
+                    <span>₪</span>
+                  </label>
+                </div>
+                {f.minPrice && f.maxPrice && f.minPrice > f.maxPrice ? <p className="hint err-hint">המחיר המינימלי גבוה מהמקסימלי</p>
+                  : f.minPrice || f.maxPrice ? <button type="button" className="link-btn price-clear" onClick={() => set({ minPrice: 0, maxPrice: 0 })}>ניקוי טווח המחירים</button> : null}
+              </fieldset>
 
               <button type="button" className="btn btn-brand go only-sm" onClick={() => setShowFilters(false)}>הצגת {results?.length ?? ''} מורים</button>
             </div>

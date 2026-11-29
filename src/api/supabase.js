@@ -362,6 +362,30 @@ async function cleanPhotos(uid, keep) {
 }
 export async function deleteTutor(id) { need(); check(await sb.from('tutors').delete().eq('id', id)); return true; }
 
+/** Tutor sign-up with email + password: has this session confirmed the address with a code (or come from Google)? */
+export async function emailCodeNeeded() {
+  const { data } = await sb.auth.getSession();
+  const s = data?.session; if (!s) return false;
+  if ((s.user?.app_metadata?.provider || 'email') !== 'email') return false;
+  try {
+    const p = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return !(p.amr || []).some((m) => ['otp', 'magiclink', 'oauth'].includes(m.method));
+  } catch { return true; }
+}
+/** Sends a 6-digit code to the signed-in person's email (the "magic link" email, shown as a code). */
+export async function sendEmailCode() {
+  const u = need();
+  const { error } = await sb.auth.signInWithOtp({ email: u.email, options: { shouldCreateUser: false } });
+  if (error) throw new Error(/rate|seconds/i.test(error.message) ? 'שלחנו קוד ממש עכשיו. חכו דקה ונסו שוב' : 'לא הצלחנו לשלוח קוד. נסו שוב בעוד רגע');
+  return true;
+}
+export async function verifyEmailCode(code) {
+  const u = need();
+  const { error } = await sb.auth.verifyOtp({ email: u.email, token: String(code || '').replace(/\D/g, ''), type: 'email' });
+  if (error) throw new Error(/expired/i.test(error.message) ? 'הקוד פג תוקף. שלחו קוד חדש' : 'הקוד לא נכון. בדקו את המייל ונסו שוב');
+  return true;
+}
+
 export async function uploadPhoto(file) {
   const u = need();
   if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type || '')) throw new Error('אפשר להעלות רק תמונה (JPG, PNG או WebP)');

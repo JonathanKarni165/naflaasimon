@@ -1,14 +1,15 @@
-import { PRIOR_WEIGHT, cityByName } from '../data/constants.js';
-import { isSchoolCourse } from '../data/topics.js';
+import { PRIOR_WEIGHT, PRIOR_MEAN, cityByName } from '../data/constants.js';
+import { isSchoolCourse, subtopicsOf } from '../data/topics.js';
 
 /**
- * Bayesian average: a tutor with few reviews is pulled toward the site-wide mean.
- * score = (C * m + n * avg) / (C + n). One 5-star review ≈ 4.4 with C = 5, m ≈ 4.3,
- * while 40 reviews averaging 4.8 stays ≈ 4.75, so the experienced tutor ranks higher.
+ * Smoothed rating: every tutor starts with 2 virtual reviews of 4.5 stars.
+ * score = (sum of stars + 2 * 4.5) / (count + 2). No reviews ≈ 4.49, one 5-star review = 4.67,
+ * 40 reviews averaging 4.8 = 4.79, so the experienced tutor still ranks higher.
+ * (The third argument is kept for older callers and is not used.)
  */
-export function bayesScore(avg, count, globalMean, C = PRIOR_WEIGHT) {
-  if (!count) return globalMean - 0.01; // no reviews yet: just under the mean
-  return (C * globalMean + count * avg) / (C + count);
+export function bayesScore(avg, count, _unused, C = PRIOR_WEIGHT, m = PRIOR_MEAN) {
+  if (!count) return m - 0.01; // no reviews yet: just under the starting score
+  return (C * m + count * avg) / (C + count);
 }
 
 export function globalMean(tutors) {
@@ -41,10 +42,40 @@ export function priceFor(t, mode) {
   return all.length ? Math.min(...all) : null;
 }
 
+/** All prices the student could pay for the chosen mode (for the price-range filter). */
+export function pricesFor(t, mode) {
+  const on = t.teachesOnline && t.priceOnline ? Number(t.priceOnline) : null;
+  const fr = t.teachesFrontal && t.priceFrontal ? Number(t.priceFrontal) : null;
+  const list = mode === 'online' ? [on] : mode === 'frontal' ? [fr] : [on, fr];
+  return list.filter((p) => p != null);
+}
+
 /** Does this tutor say they teach the topic (ticked in the profile, or written in the headline/about)? */
 export function topicMatch(t, topic) {
   if (!topic) return false;
   return (t.topics || []).includes(topic) || `${t.headline || ''} ${t.about || ''}`.includes(topic);
+}
+
+/**
+ * How much of a tutor's teaching sits in this subject (0..1), not how many subjects they list.
+ * Three equal-ish parts: the share of their subjects (1 of 1 = 1, 1 of 3 = 0.33), the share of the courses they ticked
+ * that belong to it, and the share of subject mentions in their headline (counts double) and about text.
+ * A math specialist scores near 1; a biology tutor who also ticks math scores about 0.2.
+ */
+export function subjectFocus(t, subject) {
+  const subs = t.subjects || [];
+  if (!subject || !subs.includes(subject)) return 0;
+  const share = 1 / subs.length;
+  const topics = t.topics || [];
+  const own = topics.length ? subtopicsOf(subject).filter((x) => topics.includes(x)).length : 0;
+  const all = topics.length ? subs.reduce((a, s) => a + subtopicsOf(s).filter((x) => topics.includes(x)).length, 0) : 0;
+  const topicShare = all ? own / all : share;
+  const head = normText(t.headline), about = normText(t.about);
+  const hits = (s) => { const w = normText(s); return w ? 2 * head.split(w).length - 2 + about.split(w).length - 1 : 0; };
+  const mentions = subs.map((s) => [s, hits(s) + subtopicsOf(s).filter((x) => x.length > 3 && !/יח״ל|יסודי|ביניים/.test(x)).reduce((a, x) => a + (hits(x) ? 1 : 0), 0)]);
+  const total = mentions.reduce((a, [, n]) => a + n, 0);
+  const textShare = total ? (mentions.find(([s]) => s === subject)[1] / total) : share;
+  return 0.3 * share + 0.35 * topicShare + 0.35 * textShare;
 }
 
 /** Tutors who teach the chosen topic come first; the chosen sort order is kept inside each part. */
@@ -104,7 +135,10 @@ export function filterTutors(tutors, f) {
     if (f.topic && f.subject && isSchoolCourse(f.subject, f.topic) && !(t.topics || []).includes(f.topic)) return false;
     if (f.mode === 'online' && !t.teachesOnline) return false;
     if (f.mode === 'frontal' && !t.teachesFrontal) return false;
-    if (f.maxPrice) { const p = priceFor(t, f.mode); if (p == null || p > f.maxPrice) return false; }
+    if (f.minPrice || f.maxPrice) {
+      const lo = f.minPrice || 0, hi = f.maxPrice || Infinity;
+      if (!pricesFor(t, f.mode).some((p) => p >= lo && p <= hi)) return false;
+    }
     if (f.place && !smartMatch(`${t.city || ''} ${t.area || ''}`, f.place)) return false;
     if (q && !smartMatch(t.name, q, true) && !smartMatch(`${t.name} ${t.headline || ''} ${t.about || ''} ${t.city || ''} ${t.area || ''} ${(t.subjects || []).join(' ')} ${(t.topics || []).join(' ')}`, q)) return false;
     if (f.maxKm && f.origin && f.mode !== 'online') {
@@ -136,11 +170,11 @@ export function sortTutors(tutors, sort, { origin, mode } = {}) {
 /**
  * One weighted score per tutor (a linear objective): score = sum(w_i * x_i) / sum(w_i of the signals that apply).
  * Signals, each scaled 0..1: text match (name > profile), chosen topic, rating (Bayesian, so few reviews count less),
- * review volume + demand (log scale), confirmed students (lessons the tutor marked + group seats) and distance (when a location is chosen). Signals that don't apply are left out,
+ * review volume + demand (log scale), focus on the chosen subject (where most of the tutor's teaching sits), confirmed students (lessons the tutor marked + group seats) and distance (when a location is chosen). Signals that don't apply are left out,
  * so the same formula works for every search.
  */
-export const SEARCH_WEIGHTS = { text: 0.30, topic: 0.20, rating: 0.30, volume: 0.10, students: 0.10, near: 0.10 };
-export function blendedRank(list, { q, topic, origin, mode } = {}) {
+export const SEARCH_WEIGHTS = { text: 0.30, topic: 0.20, rating: 0.30, volume: 0.10, students: 0.10, near: 0.10, focus: 0.08 };
+export function blendedRank(list, { q, subject, topic, origin, mode } = {}) {
   const m = globalMean(list);
   const hasQ = !!(q && normText(q));
   const W = SEARCH_WEIGHTS;
@@ -151,6 +185,8 @@ export function blendedRank(list, { q, topic, origin, mode } = {}) {
       [W.students, Math.min(1, Math.log1p(t.studentCount || 0) / Math.log1p(20))]];
     if (hasQ) parts.push([W.text, nameRelevance(t, q) === 2 ? 1 : 0.4]);
     if (topic) parts.push([W.topic, topicMatch(t, topic) ? 1 : 0]);
+    // A subject was chosen: tutors whose teaching is mostly this subject rank above those who list it among many.
+    if (subject) parts.push([W.focus, subjectFocus(t, subject)]);
     if (origin && mode !== 'online') { const d = distanceKm(origin, tutorPoint(t)); parts.push([W.near, d == null ? 0 : Math.max(0, 1 - d / 40)]); }
     const wsum = parts.reduce((a, [w]) => a + w, 0);
     return { ...t, rank: parts.reduce((a, [w, x]) => a + w * x, 0) / wsum };

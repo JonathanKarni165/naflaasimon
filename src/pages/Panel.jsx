@@ -478,6 +478,10 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
   const [uploading, setUploading] = useState(false);
   const set = (patch) => setT((x) => ({ ...x, ...patch }));
   const askTerms = !!forSelf && !initial; // a new tutor sign-up agrees to the terms
+  // Email code step (tutors who signed up with email + password).
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeErr, setCodeErr] = useState('');
   const [agree, setAgree] = useState(false);
   const locked = !!forSelf && initial?.approval === 'approved' && !user.isAdmin; // name, phone and birth date are fixed once a tutor is approved
 
@@ -521,6 +525,26 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
       setTimeout(() => form.querySelector('.err, [aria-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
       return;
     }
+    // A new tutor who signed up with email + password confirms the address with a code first (Google is verified already).
+    if (forSelf && !initial && !user.isAdmin && api.emailCodeNeeded && !codeStep && await api.emailCodeNeeded().catch(() => false)) {
+      await startCode();
+      return;
+    }
+    await save();
+  };
+  const startCode = async () => {
+    setBusy(true);
+    try { await api.sendEmailCode(); setCodeStep(true); setCode(''); notify('שלחנו קוד בן 6 ספרות למייל שלכם'); setTimeout(() => document.getElementById('tf-code')?.focus(), 50); } catch (e) { notify(e.message, true); }
+    setBusy(false);
+  };
+  const confirmCode = async () => {
+    if (!/^\d{6}$/.test(code.replace(/\D/g, ''))) { setCodeErr('הקלידו את 6 הספרות מהמייל'); return; }
+    setBusy(true); setCodeErr('');
+    try { await api.verifyEmailCode(code); } catch (e) { setCodeErr(e.message); setBusy(false); return; }
+    setBusy(false);
+    await save();
+  };
+  const save = async () => {
     setBusy(true);
     try {
       const saved = await api.saveTutor({
@@ -539,6 +563,8 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
     } catch (e) {
       // A moderation error from the server names the column; mark that field.
       if (e.field && ['headline', 'about', 'education', 'workplace', 'name', 'city', 'area'].includes(e.field)) setErrors((x) => ({ ...x, [e.field]: e.message }));
+      // The server insists on a confirmed email for a new tutor: ask for the code.
+      if (/email_not_verified/.test(e.message || '')) { setBusy(false); await startCode(); return; }
       notify(e.message, true);
     }
     setBusy(false);
@@ -635,7 +661,21 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
 
       {askTerms ? <TermsCheck id="tf-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setErrors((x) => ({ ...x, agree: '' })); }} error={errors.agree} /> : null}
       <div className="form-actions form-end">
-        <button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : initial ? 'שמירת השינויים' : forSelf ? 'שליחה לאישור' : 'פרסום הפרופיל'}</button>
+        {codeStep ? (
+          <div className="code-step" role="group" aria-labelledby="tf-code-l">
+            <label className="field-label" id="tf-code-l" htmlFor="tf-code">שלחנו קוד בן 6 ספרות אל <bdi>{user.email}</bdi>. הקלידו אותו כאן:</label>
+            <div className="code-row">
+              <input id="tf-code" className="input code-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={8} value={code}
+                onChange={(e) => { setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6)); setCodeErr(''); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmCode(); } }} aria-invalid={!!codeErr} />
+              <button type="button" className="btn btn-brand" disabled={busy} onClick={confirmCode}>{busy ? 'בודקים…' : 'אימות ושליחה לאישור'}</button>
+            </div>
+            {codeErr ? <span className="err">{codeErr}</span> : null}
+            <p className="fine">לא הגיע? בדקו בספאם, או <button type="button" className="linkish small" disabled={busy} onClick={startCode}>שלחו קוד חדש</button>.</p>
+          </div>
+        ) : (
+          <button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : initial ? 'שמירת השינויים' : forSelf ? 'שליחה לאישור' : 'פרסום הפרופיל'}</button>
+        )}
         {onCancel ? <button type="button" className="btn btn-ghost" onClick={onCancel}>ביטול</button> : null}
       </div>
     </form>
