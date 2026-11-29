@@ -717,7 +717,7 @@ export function InquiryBox({ tutor }) {
                     <>
                       <label className="field-label" htmlFor="iq-name">שם <span className="req" aria-hidden="true">*</span></label>
                       <input id="iq-name" className="input" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-                      <label className="field-label" htmlFor="iq-phone">טלפון{f.via.includes('phone') ? <> <span className="req" aria-hidden="true">*</span></> : <small className="muted-text"> (לא חובה)</small>}</label>
+                      <label className="field-label" htmlFor="iq-phone">טלפון{f.via.includes('phone') ? <> <span className="req" aria-hidden="true">*</span></> : null}</label>
                       <input id="iq-phone" className="input" type="tel" required={f.via.includes('phone')} autoComplete="tel" inputMode="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
                       <label className="field-label" htmlFor="iq-email">מייל{f.via.includes('email') ? <> <span className="req" aria-hidden="true">*</span></> : null}</label>
                       <input id="iq-email" className="input" type="email" required={f.via.includes('email')} autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
