@@ -36,7 +36,10 @@ export function parseRoute(name) {
 export function currentName() {
   const h = window.location.hash.replace(/^#/, '');
   if (h && ROUTE_RE.test(h)) { history.replaceState(history.state, '', to(h) + window.location.search); return h; }
-  return nameOfPath(window.location.pathname) ?? '';
+  const n = nameOfPath(window.location.pathname) ?? '';
+  // /join/ is the short link to send tutors: it opens the tutor sign-up (/panel-new/) directly.
+  if (n === 'join') { history.replaceState(history.state, '', to('panel-new') + window.location.search); return 'panel-new'; }
+  return n;
 }
 
 export function go(name, search = '') {
