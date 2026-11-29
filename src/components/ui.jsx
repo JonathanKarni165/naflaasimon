@@ -597,9 +597,11 @@ export function InquiryBox({ tutor }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!f.via.length) { notify('בחרו לפחות דרך אחת שבה המורה יחזור אליכם', true); return; }
+    if (f.via.includes('phone') && !f.phone.trim()) { notify('בחרתם "טלפון / וואטסאפ": כתבו מספר טלפון', true); setEditDetails(true); return; }
     if (f.via.includes('phone') && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.via.includes('email') && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
-    if (!isPhone(f.phone)) { notify('כתבו מספר טלפון כדי שהמורה יוכל לחזור אליכם: ' + PHONE_HINT, true); setEditDetails(true); return; }
+    // The phone is required only when the tutor should call / WhatsApp back (chat and email work without it); if given, it must be valid.
+    if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); setEditDetails(true); return; }
     if (f.email.trim() && !isEmail(f.email)) { notify('בדקו את כתובת המייל', true); setEditDetails(true); return; }
     if (!f.lessons || !f.goal) { setStep(0); notify('בחרו כמה שיעורים ומה המטרה', true); return; }
     setBusy(true);
@@ -708,21 +710,21 @@ export function InquiryBox({ tutor }) {
                   </div>
                   {!editDetails ? (
                     <div className="my-details">
-                      <div><b>{f.name}</b><span className="muted-text"><bdi>{[f.phone, f.email].filter(Boolean).join(' · ') || 'חסר מספר טלפון'}</bdi></span></div>
+                      <div><b>{f.name}</b><span className="muted-text"><bdi>{[f.phone, f.email].filter(Boolean).join(' · ') || (f.via.includes('phone') ? 'חסר מספר טלפון' : '')}</bdi></span></div>
                       <button type="button" className="linkish small" onClick={() => setEditDetails(true)}>שינוי</button>
                     </div>
                   ) : (
                     <>
-                      <label className="field-label" htmlFor="iq-name">שם</label>
+                      <label className="field-label" htmlFor="iq-name">שם <span className="req" aria-hidden="true">*</span></label>
                       <input id="iq-name" className="input" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-                      <label className="field-label" htmlFor="iq-phone">טלפון</label>
-                      <input id="iq-phone" className="input" type="tel" required autoComplete="tel" inputMode="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-                      <label className="field-label" htmlFor="iq-email">מייל</label>
-                      <input id="iq-email" className="input" type="email" autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+                      <label className="field-label" htmlFor="iq-phone">טלפון{f.via.includes('phone') ? <> <span className="req" aria-hidden="true">*</span></> : <small className="muted-text"> (לא חובה)</small>}</label>
+                      <input id="iq-phone" className="input" type="tel" required={f.via.includes('phone')} autoComplete="tel" inputMode="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+                      <label className="field-label" htmlFor="iq-email">מייל{f.via.includes('email') ? <> <span className="req" aria-hidden="true">*</span></> : null}</label>
+                      <input id="iq-email" className="input" type="email" required={f.via.includes('email')} autoComplete="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
                       <label className="check-line"><input type="checkbox" checked={f.save} onChange={(e) => setF({ ...f, save: e.target.checked })} /> לשמור את הפרטים לפעם הבאה</label>
                     </>
                   )}
-                  <p className="hint share-note">הטלפון והמייל יופיעו למורה בפנייה, כדי שיוכל לחזור אליכם.</p>
+                  <p className="hint share-note">{f.phone.trim() ? 'הטלפון והמייל יופיעו למורה בפנייה, כדי שיוכל לחזור אליכם.' : 'המייל יופיע למורה בפנייה, כדי שיוכל לחזור אליכם.'}</p>
                   <span className="field-label">כך המורה יקבל את הפנייה</span>
                   <pre className="inq-preview">{buildInquiryText(tutor, f)}</pre>
                 </>
@@ -994,6 +996,90 @@ export const GOOGLE_ICON = (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>
 );
 
+// Google's own sign-in button (Google Identity Services). With it Google's window says "נפל האסימון" / the site's address,
+// instead of "chdzyvyvdypmjgupyrvg.supabase.co" as in the redirect sign-in, which looked like a scam to people.
+// Until the button is ready, or where it can't work (other addresses, in-app browsers, the script blocked),
+// the site's own button with the redirect sign-in is shown, so signing in always works.
+let gisLoad = null;
+function loadGis() {
+  if (window.google?.accounts?.id) return Promise.resolve(window.google);
+  if (!gisLoad) {
+    gisLoad = new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => (window.google?.accounts?.id ? ok(window.google) : fail(new Error('gis')));
+      s.onerror = () => fail(new Error('gis'));
+      document.head.appendChild(s);
+      setTimeout(() => fail(new Error('gis timeout')), 8000);
+    }).catch((e) => { gisLoad = null; throw e; });
+  }
+  return gisLoad;
+}
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// Google keeps one setup per page (the last initialize wins), and the login window and the login page can both show the
+// button, so it is set up once and every button listens. The nonce: Google puts its hash in the token, Supabase checks the raw value.
+let gisReady = null;
+const gisListeners = new Set();
+function setupGis(api) {
+  if (!gisReady) {
+    gisReady = (async () => {
+      const google = await loadGis();
+      const raw = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      google.accounts.id.initialize({
+        client_id: api.auth.google.clientId, nonce: await sha256Hex(raw), ux_mode: 'popup', context: 'signin', itp_support: true, use_fedcm_for_button: true,
+        callback: async ({ credential }) => {
+          gisListeners.forEach((l) => l.busy(true));
+          try { await api.auth.signInWithGoogleIdToken(credential, raw); gisReady = null; } catch (e) { gisListeners.forEach((l) => l.error(e.message)); }
+          gisListeners.forEach((l) => l.busy(false));
+        },
+      });
+      return google;
+    })().catch((e) => { gisReady = null; throw e; });
+  }
+  return gisReady;
+}
+export function GoogleButton({ api, onError }) {
+  const box = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const g = api.auth.google;
+  const canGis = !!(g?.clientId && api.auth.signInWithGoogleIdToken && g.hosts.includes(window.location.hostname)
+    && !isInAppBrowser() && window.crypto?.subtle);
+  const errRef = useRef(onError); errRef.current = onError;
+  useEffect(() => {
+    if (!canGis) return undefined;
+    let live = true;
+    const l = { busy: (v) => live && setBusy(v), error: (m) => live && errRef.current?.(m) };
+    gisListeners.add(l);
+    let ro = null;
+    setupGis(api).then((google) => {
+      if (!live || !box.current) return;
+      // Drawn at the space's real width; inside a closed login window that is 0, so wait until it opens.
+      const draw = () => {
+        const w = box.current?.clientWidth || 0; // not getBoundingClientRect: the opening animation scales the window
+        if (!live || w < 50) return;
+        ro?.disconnect();
+        google.accounts.id.renderButton(box.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'he', width: Math.max(200, Math.min(400, w)) });
+        setReady(true);
+      };
+      ro = new ResizeObserver(draw); ro.observe(box.current); draw();
+    }, () => { /* the site's own button below keeps working */ });
+    return () => { live = false; ro?.disconnect(); gisListeners.delete(l); };
+  }, [canGis]); // eslint-disable-line react-hooks/exhaustive-deps
+  const redirect = async () => { rememberReturn(); try { await api.auth.signInWithGoogle(); } catch (e) { onError?.(e.message); } };
+  return (
+    <div className="google-signin">
+      {canGis ? <div ref={box} className={'gis-box' + (ready ? '' : ' gis-wait')} aria-busy={busy} /> : null}
+      {ready ? (busy ? <p className="hint" role="status">מתחברים…</p> : null) : (
+        <button type="button" className="btn btn-google" onClick={redirect}>{GOOGLE_ICON} המשך עם Google</button>
+      )}
+    </div>
+  );
+}
+
 /** Where to come back to after signing in on the full-page forms. */
 export function rememberReturn() {
   try { const h = currentName(); if (!/^(login|signup)$/.test(h)) sessionStorage.setItem('naflaasimon-return', h); } catch { /* private mode */ }
@@ -1016,13 +1102,12 @@ export function InAppNote() {
 function AuthFlow({ api, guest, onBack }) {
   const { openGuest, setLoginOpen, closeGuest } = useApp();
   const [err, setErr] = useState('');
-  const google = async () => { rememberReturn(); try { await api.auth.signInWithGoogle(); } catch (e) { setErr(e.message); } };
   const page = (name) => { rememberReturn(); setLoginOpen(false); closeGuest(); go(name); };
   return (
     <div className="auth-flow">
       {onBack ? <button type="button" className="back-btn" onClick={onBack}>→ חזרה</button> : null}
       <InAppNote />
-      <button type="button" className="btn btn-google" onClick={google}>{GOOGLE_ICON} המשך עם Google</button>
+      <GoogleButton api={api} onError={setErr} />
       <button type="button" className="btn btn-brand" onClick={() => page('login')}>כניסה עם מייל וסיסמה</button>
       <button type="button" className="btn btn-line" onClick={() => page('signup')}>פתיחת חשבון חדש</button>
       {false && guest ? (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp, go } from '../state.jsx';
-import { Coin, GOOGLE_ICON, SpamNote, rememberReturn, BirthDateInput, InAppNote, TermsCheck, TERMS_ERROR } from '../components/ui.jsx';
+import { Coin, GoogleButton, SpamNote, rememberReturn, BirthDateInput, InAppNote, TermsCheck, TERMS_ERROR } from '../components/ui.jsx';
 import { to } from '../state.jsx';
 import { CITIES } from '../data/constants.js';
 import { isEmail, isPhone, PHONE_HINT, emailTypo, passwordProblem } from '../lib/format.js';
@@ -33,7 +33,6 @@ export default function Auth({ mode }) {
   useEffect(() => { if (user) leave(); }, [user]);
   useEffect(() => { window.scrollTo(0, 0); setErr(''); setErrs({}); setInfo(''); setUnconfirmed(false); setSent(false); }, [mode]);
 
-  const google = async () => { rememberReturn(); try { await api.auth.signInWithGoogle(); } catch (e) { setErr(e.message); } };
 
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setInfo(''); setUnconfirmed(false);
@@ -90,7 +89,7 @@ export default function Auth({ mode }) {
       <h1>{signup ? 'פתיחת חשבון' : 'כניסה לחשבון'}</h1>
       <p className="muted-text">{signup ? 'חשבון מאפשר צ׳אט עם מורים, הצטרפות לקבוצות וקבלת עדכונים במייל. בחינם.' : 'ברוכים השבים.'}</p>
       <InAppNote />
-      <button type="button" className="btn btn-google" onClick={google}>{GOOGLE_ICON} המשך עם Google</button>
+      <GoogleButton api={api} onError={setErr} />
       {signup ? <p className="fine">בהמשך עם Google תתבקשו לאשר את <a href={to('terms')}>תנאי השימוש</a> ואת <a href={to('privacy')}>מדיניות הפרטיות</a>.</p> : null}
       <div className="login-or"><span>או עם מייל</span></div>
       <form className="auth-form" onSubmit={submit} noValidate>
