@@ -20,7 +20,7 @@ export default function Search() {
   const results = useMemo(() => {
     if (!tutors) return null;
     const list = f.sort === 'best'
-      ? blendedRank(filterTutors(tutors, f), { q: f.q, topic: f.topic, origin: f.origin, mode: f.mode })
+      ? blendedRank(filterTutors(tutors, f), { q: f.q, subject: f.subject, topic: f.topic, origin: f.origin, mode: f.mode })
       : queryFirst(topicFirst(sortTutors(filterTutors(tutors, f), f.sort, { origin: f.origin, mode: f.mode }), f.topic), f.q);
     // Real tutors always come before the sample profiles (marked "לדוגמה").
     return [...list.filter((t) => !t.isExample), ...list.filter((t) => t.isExample)];

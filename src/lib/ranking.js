@@ -1,5 +1,5 @@
 import { PRIOR_WEIGHT, cityByName } from '../data/constants.js';
-import { isSchoolCourse } from '../data/topics.js';
+import { isSchoolCourse, subtopicsOf } from '../data/topics.js';
 
 /**
  * Bayesian average: a tutor with few reviews is pulled toward the site-wide mean.
@@ -53,6 +53,28 @@ export function pricesFor(t, mode) {
 export function topicMatch(t, topic) {
   if (!topic) return false;
   return (t.topics || []).includes(topic) || `${t.headline || ''} ${t.about || ''}`.includes(topic);
+}
+
+/**
+ * How much of a tutor's teaching sits in this subject (0..1), not how many subjects they list.
+ * Three equal-ish parts: the share of their subjects (1 of 1 = 1, 1 of 3 = 0.33), the share of the courses they ticked
+ * that belong to it, and the share of subject mentions in their headline (counts double) and about text.
+ * A math specialist scores near 1; a biology tutor who also ticks math scores about 0.2.
+ */
+export function subjectFocus(t, subject) {
+  const subs = t.subjects || [];
+  if (!subject || !subs.includes(subject)) return 0;
+  const share = 1 / subs.length;
+  const topics = t.topics || [];
+  const own = topics.length ? subtopicsOf(subject).filter((x) => topics.includes(x)).length : 0;
+  const all = topics.length ? subs.reduce((a, s) => a + subtopicsOf(s).filter((x) => topics.includes(x)).length, 0) : 0;
+  const topicShare = all ? own / all : share;
+  const head = normText(t.headline), about = normText(t.about);
+  const hits = (s) => { const w = normText(s); return w ? 2 * head.split(w).length - 2 + about.split(w).length - 1 : 0; };
+  const mentions = subs.map((s) => [s, hits(s) + subtopicsOf(s).filter((x) => x.length > 3 && !/יח״ל|יסודי|ביניים/.test(x)).reduce((a, x) => a + (hits(x) ? 1 : 0), 0)]);
+  const total = mentions.reduce((a, [, n]) => a + n, 0);
+  const textShare = total ? (mentions.find(([s]) => s === subject)[1] / total) : share;
+  return 0.3 * share + 0.35 * topicShare + 0.35 * textShare;
 }
 
 /** Tutors who teach the chosen topic come first; the chosen sort order is kept inside each part. */
@@ -147,11 +169,11 @@ export function sortTutors(tutors, sort, { origin, mode } = {}) {
 /**
  * One weighted score per tutor (a linear objective): score = sum(w_i * x_i) / sum(w_i of the signals that apply).
  * Signals, each scaled 0..1: text match (name > profile), chosen topic, rating (Bayesian, so few reviews count less),
- * review volume + demand (log scale), confirmed students (lessons the tutor marked + group seats) and distance (when a location is chosen). Signals that don't apply are left out,
+ * review volume + demand (log scale), focus on the chosen subject (where most of the tutor's teaching sits), confirmed students (lessons the tutor marked + group seats) and distance (when a location is chosen). Signals that don't apply are left out,
  * so the same formula works for every search.
  */
-export const SEARCH_WEIGHTS = { text: 0.30, topic: 0.20, rating: 0.30, volume: 0.10, students: 0.10, near: 0.10 };
-export function blendedRank(list, { q, topic, origin, mode } = {}) {
+export const SEARCH_WEIGHTS = { text: 0.30, topic: 0.20, rating: 0.30, volume: 0.10, students: 0.10, near: 0.10, focus: 0.08 };
+export function blendedRank(list, { q, subject, topic, origin, mode } = {}) {
   const m = globalMean(list);
   const hasQ = !!(q && normText(q));
   const W = SEARCH_WEIGHTS;
@@ -162,6 +184,8 @@ export function blendedRank(list, { q, topic, origin, mode } = {}) {
       [W.students, Math.min(1, Math.log1p(t.studentCount || 0) / Math.log1p(20))]];
     if (hasQ) parts.push([W.text, nameRelevance(t, q) === 2 ? 1 : 0.4]);
     if (topic) parts.push([W.topic, topicMatch(t, topic) ? 1 : 0]);
+    // A subject was chosen: tutors whose teaching is mostly this subject rank above those who list it among many.
+    if (subject) parts.push([W.focus, subjectFocus(t, subject)]);
     if (origin && mode !== 'online') { const d = distanceKm(origin, tutorPoint(t)); parts.push([W.near, d == null ? 0 : Math.max(0, 1 - d / 40)]); }
     const wsum = parts.reduce((a, [w]) => a + w, 0);
     return { ...t, rank: parts.reduce((a, [w, x]) => a + w * x, 0) / wsum };
