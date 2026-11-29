@@ -1137,13 +1137,27 @@ export function NewPasswordDialog() {
 }
 
 export function ProfileSetup() {
-  const { user, api, notify } = useApp();
+  const { user, api, notify, route } = useApp();
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
   const [agreeErr, setAgreeErr] = useState('');
   const ref = useRef(null);
-  const show = !!user && api.mode !== 'demo' && user.profileDone === false;
+  // Someone opening a tutor profile fills everything once in the tutor form ("פתיחת פרופיל מורה" collects the same
+  // details and more), so this basic welcome window stays away on that page. Anywhere else it still can't be skipped.
+  // Coming back from Google sign-in lands on the home page: continue to the page the sign-in started from
+  // (e.g. "פתיחת פרופיל מורה"), so a new tutor reaches the tutor form instead of the basic window.
+  useEffect(() => {
+    if (!user) return;
+    let back = '';
+    try { back = sessionStorage.getItem('naflaasimon-return') || ''; } catch { /* private mode */ }
+    // Only on the home page (where Google brings people back); the sign-in pages handle their own return.
+    if (!back || (route?.name && route.name !== 'home')) return;
+    try { sessionStorage.removeItem('naflaasimon-return'); } catch { /* private mode */ }
+    if (back !== 'home') go(back);
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tutorSignup = route?.name === 'panel-new';
+  const show = !!user && api.mode !== 'demo' && user.profileDone === false && !tutorSignup;
   useEffect(() => {
     const d = ref.current; if (!d) return;
     if (show && !d.open) { setF({ name: user.name || '', phone: user.phone || '', birthDate: '', area: user.area || '' }); d.showModal(); }
