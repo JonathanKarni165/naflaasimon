@@ -69,8 +69,9 @@ export const NEIGHBORHOODS = [
 
 export const cityByName = (name) => CITIES.find((c) => c.name === name);
 
-// Bayesian prior: how many "virtual" reviews at the site average each tutor starts with.
-export const PRIOR_WEIGHT = 5;
+// Review smoothing: every tutor starts with PRIOR_WEIGHT "virtual" reviews of PRIOR_MEAN stars.
+export const PRIOR_WEIGHT = 2;
+export const PRIOR_MEAN = 4.5;
 
 // Weekly availability grid: two-hour blocks per day. A cell key is "<day>-<hour>", e.g. "0-16" = Sunday 16:00–18:00.
 export const WEEK_DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];

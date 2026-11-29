@@ -1,14 +1,15 @@
-import { PRIOR_WEIGHT, cityByName } from '../data/constants.js';
+import { PRIOR_WEIGHT, PRIOR_MEAN, cityByName } from '../data/constants.js';
 import { isSchoolCourse, subtopicsOf } from '../data/topics.js';
 
 /**
- * Bayesian average: a tutor with few reviews is pulled toward the site-wide mean.
- * score = (C * m + n * avg) / (C + n). One 5-star review ≈ 4.4 with C = 5, m ≈ 4.3,
- * while 40 reviews averaging 4.8 stays ≈ 4.75, so the experienced tutor ranks higher.
+ * Smoothed rating: every tutor starts with 2 virtual reviews of 4.5 stars.
+ * score = (sum of stars + 2 * 4.5) / (count + 2). No reviews ≈ 4.49, one 5-star review = 4.67,
+ * 40 reviews averaging 4.8 = 4.79, so the experienced tutor still ranks higher.
+ * (The third argument is kept for older callers and is not used.)
  */
-export function bayesScore(avg, count, globalMean, C = PRIOR_WEIGHT) {
-  if (!count) return globalMean - 0.01; // no reviews yet: just under the mean
-  return (C * globalMean + count * avg) / (C + count);
+export function bayesScore(avg, count, _unused, C = PRIOR_WEIGHT, m = PRIOR_MEAN) {
+  if (!count) return m - 0.01; // no reviews yet: just under the starting score
+  return (C * m + count * avg) / (C + count);
 }
 
 export function globalMean(tutors) {
