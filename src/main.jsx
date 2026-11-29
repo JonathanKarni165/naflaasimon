@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { Component, useEffect, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProvider, useApp } from './state.jsx';
 import { Header, OfflineBar, BottomNav, Footer, LoginModal, GuestDialog, ProfileSetup, NewPasswordDialog, Toast, CoinTransition, Loading } from './components/ui.jsx';
@@ -6,8 +6,47 @@ import Home from './pages/Home.jsx';
 import Search from './pages/Search.jsx';
 import Tutor from './pages/Tutor.jsx';
 import { Groups, Group } from './pages/Groups.jsx';
+// After a new version goes live, the files of the old one are gone from the server. A tab that stayed open from before
+// (e.g. coming back after a while and opening the personal area) then fails to load the part it needs, and the page went
+// white. Now the page reloads itself once to get the new version; if that doesn't help, a message with a reload button shows.
+const RELOAD_KEY = 'naflaasimon-reloaded-at';
+const isLoadError = (e) => /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|ChunkLoadError|Unable to preload CSS/i.test(String(e?.message || e || ''));
+function reloadOnce() {
+  let last = 0;
+  try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0; } catch { /* private mode */ }
+  if (Date.now() - last < 30000) return false; // just reloaded: don't loop
+  try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch { /* private mode */ }
+  window.location.reload();
+  return true;
+}
+window.addEventListener('vite:preloadError', (e) => { if (reloadOnce()) e.preventDefault(); });
+const lazyPage = (load) => lazy(() => load().catch((e) => {
+  if (isLoadError(e) && reloadOnce()) return new Promise(() => {}); // the reload takes over; keep showing the loader
+  throw e;
+}));
 // The personal area is big and only signed-in people open it, so it loads on demand and the public pages start faster.
-const Panel = lazy(() => import('./pages/Panel.jsx'));
+const Panel = lazyPage(() => import('./pages/Panel.jsx'));
+
+/** Any error while drawing a page shows a short message with a reload button instead of a white screen. */
+class ErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error) {
+    console.error(error); // eslint-disable-line no-console
+    if (isLoadError(error)) reloadOnce();
+  }
+  componentDidUpdate(prev) { if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null }); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <main className="wrap page-pad crash" role="alert" style={{ minHeight: '60vh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center' }}>
+        <h1>משהו השתבש בטעינת העמוד</h1>
+        <p className="muted-text">כנראה עלתה גרסה חדשה של האתר בזמן שהדף היה פתוח. טעינה מחדש תסדר את זה.</p>
+        <div><button type="button" className="btn btn-brand" onClick={() => window.location.reload()}>טעינה מחדש</button></div>
+      </main>
+    );
+  }
+}
 import About from './pages/About.jsx';
 import Auth from './pages/Auth.jsx';
 import { Terms, Privacy, Cookies, Accessibility, Contact, NotFound } from './pages/Legal.jsx';
@@ -65,12 +104,18 @@ function Router() {
   }
 }
 
+// Moving to another page clears the error, so one broken page doesn't block the rest of the site.
+function RouterGuard() {
+  const { route } = useApp();
+  return <ErrorBoundary resetKey={route.name + (route.id || '')}><Router /></ErrorBoundary>;
+}
+
 function App() {
   return (
     <div className="page" lang="he" dir="rtl">
       <Header />
       <OfflineBar />
-      <Router />
+      <RouterGuard />
       <CoinTransition />
       <Footer />
       <BottomNav />
@@ -83,4 +128,4 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<AppProvider><App /></AppProvider>);
+createRoot(document.getElementById('root')).render(<ErrorBoundary><AppProvider><App /></AppProvider></ErrorBoundary>);
