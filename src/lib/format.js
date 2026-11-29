@@ -74,7 +74,6 @@ export const isPhone = (p) => {
   if (c.startsWith('+')) return /^\+[1-9]\d{6,14}$/.test(c);
   return /^0\d{1,2}-?\d{7}$/.test(c);
 };
-export const PHONE_PLACEHOLDER = '050-1234567 / +44…';
 export const PHONE_HINT = 'מספר ישראלי, למשל \u2066050-1234567\u2069, או מספר מחו״ל עם קידומת, למשל \u2066+44 7700 900123\u2069';
 export const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
 

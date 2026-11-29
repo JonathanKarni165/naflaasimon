@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useLoad, useMinLoad, to } from '../state.jsx';
 import { optionLabel, norm } from '../data/topics.js';
-import { money, dateLong, relDays, dateShort, isPhone, PHONE_PLACEHOLDER, PHONE_HINT, groupEnded, sessionsLeft } from '../lib/format.js';
+import { money, dateLong, relDays, dateShort, isPhone, PHONE_HINT, groupEnded, sessionsLeft } from '../lib/format.js';
 import { useSearchLog } from '../lib/searchlog.js';
 import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay, ExampleTag, Pending } from '../components/ui.jsx';
 
@@ -281,7 +281,7 @@ export function Group({ id }) {
                 <label className="field-label" htmlFor="j-name">שם התלמיד/ה</label>
                 <input id="j-name" className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 <label className="field-label" htmlFor="j-phone">טלפון לתיאום</label>
-                <input id="j-phone" className="input" required type="tel" autoComplete="tel" inputMode="tel" dir="ltr" placeholder={PHONE_PLACEHOLDER} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                <input id="j-phone" className="input" required type="tel" autoComplete="tel" inputMode="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                 <label className="field-label" htmlFor="j-note">הערה למורה (לא חובה)</label>
                 <input id="j-note" className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="כיתה, נושא שקשה לכם…" />
                 <button type="submit" className="btn btn-brand go" disabled={busy}>{busy ? 'שולחים…' : approval ? 'שליחת בקשה למורה' : 'שמירת מקום'}</button>
