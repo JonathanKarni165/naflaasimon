@@ -399,8 +399,70 @@ function DeleteAccount() {
   );
 }
 
+/** "מה מלמדים": free-text search over all subjects and courses, "סימון הכל" per list, chips to pick. */
+function SubjectPicker({ t, set }) {
+  const [q, setQ] = useState('');
+  const all = [...SUBJECTS, 'פסיכומטרי'];
+  const subjects = t.subjects || [], topics = t.topics || [];
+  const setSubjects = (next) => {
+    // Removing a subject also removes the sub-topics that belong only to it.
+    const keep = new Set(next.flatMap(subtopicsOf));
+    set({ subjects: next, topics: topics.filter((x) => keep.has(x) || !subjects.some((s) => subtopicsOf(s).includes(x))) });
+  };
+  const allOn = (list, have) => list.length > 0 && list.every((x) => have.includes(x));
+  const SelectAll = ({ list, have, onSet }) => (
+    <button type="button" className="linkish small select-all" onClick={() => onSet(allOn(list, have) ? have.filter((x) => !list.includes(x)) : [...new Set([...have, ...list])])}>
+      {allOn(list, have) ? 'ביטול הסימון' : 'סימון הכל'}
+    </button>
+  );
+  const needle = q.trim();
+  const hits = needle ? [
+    ...all.filter((s) => s.includes(needle)).map((s) => ({ key: s, label: s, subject: s, topic: '' })),
+    ...all.flatMap((s) => subtopicsOf(s).filter((x) => x.includes(needle) || s.includes(needle)).map((x) => ({ key: s + '|' + x, label: `${s} · ${x}`, subject: s, topic: x }))),
+  ].slice(0, 40) : [];
+  const isOn = (h) => (h.topic ? topics.includes(h.topic) && subjects.includes(h.subject) : subjects.includes(h.subject));
+  const toggle = (h) => {
+    if (!h.topic) { setSubjects(isOn(h) ? subjects.filter((x) => x !== h.subject) : [...subjects, h.subject]); return; }
+    if (isOn(h)) set({ topics: topics.filter((x) => x !== h.topic) });
+    else set({ subjects: subjects.includes(h.subject) ? subjects : [...subjects, h.subject], topics: [...topics, h.topic] });
+  };
+  return (
+    <>
+      <label className="field-label" htmlFor="tf-subj-q">חיפוש מקצוע או קורס</label>
+      <input id="tf-subj-q" className="input" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder="למשל: חדו״א, 5 יח״ל, אנגלית" />
+      {needle ? (
+        hits.length ? (
+          <div className="chips wrap-chips subj-hits" role="group" aria-label="תוצאות החיפוש">
+            {hits.map((h) => <button key={h.key} type="button" className="chip" aria-pressed={isOn(h)} onClick={() => toggle(h)}>{h.label}</button>)}
+          </div>
+        ) : <p className="muted-text small">לא נמצא. נסו מילה אחרת, או בחרו מהרשימה למטה.</p>
+      ) : null}
+      <div className="subj-head"><span className="field-label" id="tf-subj">מקצועות <span className="req" aria-hidden="true">*</span></span><SelectAll list={all} have={subjects} onSet={setSubjects} /></div>
+      <Chips multi label="tf-subj" options={all} value={subjects} onChange={setSubjects} />
+      {subjects.length ? (
+        <>
+          <span className="field-label">קורסים ונושאים <small className="muted-text">(סמנו מה אתם מלמדים בכל מקצוע, למשל 4 יח״ל, 5 יח״ל או חדו״א 1. כך תלמידים ימצאו אתכם)</small></span>
+          {subjects.map((s) => {
+            const opts = subtopicsOf(s);
+            if (!opts.length) return null;
+            const idL = `tf-sub-${all.indexOf(s)}`;
+            const mine = topics.filter((x) => opts.includes(x));
+            const setMine = (next) => set({ topics: [...topics.filter((x) => !opts.includes(x)), ...next] });
+            return (
+              <div key={s} className="subtopic-group">
+                <div className="subj-head"><span className="subtopic-title" id={idL}>{s}</span><SelectAll list={opts} have={mine} onSet={setMine} /></div>
+                <Chips multi label={idL} options={opts} value={mine} onChange={setMine} />
+              </div>
+            );
+          })}
+        </>
+      ) : null}
+    </>
+  );
+}
+
 const EMPTY_TUTOR = {
-  name: '', photo: '', headline: '', about: '', education: '', workplace: '', lessonPlace: '', subjects: ['מתמטיקה'], topics: [], city: '', area: '',
+  name: '', photo: '', headline: '', about: '', education: '', workplace: '', lessonPlace: '', subjects: [], topics: [], city: '', area: '',
   teachesFrontal: true, priceFrontal: '', teachesOnline: true, priceOnline: '', experienceYears: '', phone: '', birthDate: '', address: '', verified: false, availability: [],
 };
 
@@ -451,7 +513,13 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
   };
   const submit = async (ev) => {
     ev.preventDefault();
-    if (!validate()) { notify('יש כמה שדות לתקן, הם מסומנים באדום', true); return; }
+    if (!validate()) {
+      notify('יש כמה שדות לתקן, הם מסומנים באדום', true);
+      // Bring the first field to fix into view (e.g. "מקצועות" when nothing was chosen).
+      const form = ev.currentTarget;
+      setTimeout(() => form.querySelector('.err, [aria-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      return;
+    }
     setBusy(true);
     try {
       const saved = await api.saveTutor({
@@ -519,31 +587,8 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
 
       <fieldset>
         <legend>מה מלמדים</legend>
-        <span className="field-label" id="tf-subj">מקצועות</span>
-        <Chips multi label="tf-subj" options={[...SUBJECTS, 'פסיכומטרי']} value={t.subjects}
-          onChange={(subjects) => {
-            // Removing a subject also removes the sub-topics that belong only to it.
-            const keep = new Set(subjects.flatMap(subtopicsOf));
-            set({ subjects, topics: (t.topics || []).filter((x) => keep.has(x) || !(t.subjects || []).some((s) => subtopicsOf(s).includes(x))) });
-          }} />
+        <SubjectPicker t={t} set={set} />
         <Err k="subjects" />
-        {(t.subjects || []).length ? (
-          <>
-            <span className="field-label">קורסים ונושאים <small className="muted-text">(סמנו מה אתם מלמדים בכל מקצוע, למשל 4 יח״ל, 5 יח״ל או חדו״א 1. כך תלמידים ימצאו אתכם)</small></span>
-            {t.subjects.map((s) => {
-              const opts = subtopicsOf(s);
-              if (!opts.length) return null;
-              const idL = `tf-sub-${SUBJECTS.indexOf(s)}`;
-              return (
-                <div key={s} className="subtopic-group">
-                  <span className="subtopic-title" id={idL}>{s}</span>
-                  <Chips multi label={idL} options={opts} value={(t.topics || []).filter((x) => opts.includes(x))}
-                    onChange={(mine) => set({ topics: [...(t.topics || []).filter((x) => !opts.includes(x)), ...mine] })} />
-                </div>
-              );
-            })}
-          </>
-        ) : null}
       </fieldset>
 
       <fieldset>
@@ -582,7 +627,7 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
       </fieldset>
 
       {askTerms ? <TermsCheck id="tf-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setErrors((x) => ({ ...x, agree: '' })); }} error={errors.agree} /> : null}
-      <div className="form-actions sticky-actions">
+      <div className="form-actions form-end">
         <button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : initial ? 'שמירת השינויים' : forSelf ? 'שליחה לאישור' : 'פרסום הפרופיל'}</button>
         {onCancel ? <button type="button" className="btn btn-ghost" onClick={onCancel}>ביטול</button> : null}
       </div>
