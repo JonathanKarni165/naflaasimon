@@ -45,7 +45,7 @@ export function go(name, search = '') {
   window.dispatchEvent(new Event('naflaasimon:route'));
 }
 
-const DEFAULT_FILTERS = { subject: '', topic: '', mode: 'any', city: '', origin: null, sort: 'best', maxPrice: 0, maxKm: 0, q: '', place: '' };
+const DEFAULT_FILTERS = { subject: '', topic: '', mode: 'any', city: '', origin: null, sort: 'best', minPrice: 0, maxPrice: 0, maxKm: 0, q: '', place: '' };
 
 export function AppProvider({ children }) {
   const [route, setRoute] = useState(() => parseRoute(currentName()));

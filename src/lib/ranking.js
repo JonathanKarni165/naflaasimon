@@ -41,6 +41,14 @@ export function priceFor(t, mode) {
   return all.length ? Math.min(...all) : null;
 }
 
+/** All prices the student could pay for the chosen mode (for the price-range filter). */
+export function pricesFor(t, mode) {
+  const on = t.teachesOnline && t.priceOnline ? Number(t.priceOnline) : null;
+  const fr = t.teachesFrontal && t.priceFrontal ? Number(t.priceFrontal) : null;
+  const list = mode === 'online' ? [on] : mode === 'frontal' ? [fr] : [on, fr];
+  return list.filter((p) => p != null);
+}
+
 /** Does this tutor say they teach the topic (ticked in the profile, or written in the headline/about)? */
 export function topicMatch(t, topic) {
   if (!topic) return false;
@@ -104,7 +112,10 @@ export function filterTutors(tutors, f) {
     if (f.topic && f.subject && isSchoolCourse(f.subject, f.topic) && !(t.topics || []).includes(f.topic)) return false;
     if (f.mode === 'online' && !t.teachesOnline) return false;
     if (f.mode === 'frontal' && !t.teachesFrontal) return false;
-    if (f.maxPrice) { const p = priceFor(t, f.mode); if (p == null || p > f.maxPrice) return false; }
+    if (f.minPrice || f.maxPrice) {
+      const lo = f.minPrice || 0, hi = f.maxPrice || Infinity;
+      if (!pricesFor(t, f.mode).some((p) => p >= lo && p <= hi)) return false;
+    }
     if (f.place && !smartMatch(`${t.city || ''} ${t.area || ''}`, f.place)) return false;
     if (q && !smartMatch(t.name, q, true) && !smartMatch(`${t.name} ${t.headline || ''} ${t.about || ''} ${t.city || ''} ${t.area || ''} ${(t.subjects || []).join(' ')} ${(t.topics || []).join(' ')}`, q)) return false;
     if (f.maxKm && f.origin && f.mode !== 'online') {
