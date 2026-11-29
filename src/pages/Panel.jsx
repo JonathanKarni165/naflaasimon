@@ -6,6 +6,7 @@ import { Avatar, Chips, Seg, ConfirmButton, Verified, Stars, Loading, Empty, Coi
 import { checkText, MESSAGES } from '../lib/moderation.js';
 import AdminStats from './Stats.jsx';
 import { subtopicsOf, schoolCoursesOf, TOPICS } from '../data/topics.js';
+import { prepareProfilePhoto, PHOTO_ACCEPT } from '../lib/image.js';
 
 // Two separate areas: "תלמיד" (my conversations and sign-ups) and "מורה" (my profile, inquiries, groups).
 // Personal details belong to both; admins get a third area.
@@ -462,11 +463,11 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
     setBusy(false);
   };
   const upload = async (e) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    if (f.size > 8 * 1024 * 1024) { notify('התמונה גדולה מדי (עד 8MB)', true); return; }
+    const f0 = e.target.files?.[0]; if (!f0) return;
     setUploading(true);
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type || '')) { notify('אפשר להעלות רק תמונה (JPG, PNG או WebP)', true); e.target.value = ''; return; }
-    try { set({ photo: await api.uploadPhoto(f) }); } catch (err) { notify(/[א-ת]/.test(err.message) ? err.message : 'ההעלאה נכשלה, נסו שוב או תמונה אחרת', true); }
+    // HEIC from iPhone becomes JPEG here, and large photos are scaled down (src/lib/image.js).
+    try { const f = await prepareProfilePhoto(f0); set({ photo: await api.uploadPhoto(f) }); } catch (err) { notify(/[א-ת]/.test(err.message) ? err.message : 'ההעלאה נכשלה, נסו שוב או תמונה אחרת', true); }
+    e.target.value = '';
     setUploading(false);
   };
   const Err = ({ k }) => (errors[k] ? <span className="err">{errors[k]}</span> : null);
@@ -479,7 +480,7 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
           <Avatar tutor={{ ...t, id: t.id || 'new' }} className="mp-photo" />
           <div>
             <label className="btn btn-line btn-sm" htmlFor="tf-photo">{uploading ? 'מעלים…' : t.photo ? 'החלפת תמונה' : 'העלאת תמונה'}</label>
-            <input id="tf-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} />
+            <input id="tf-photo" type="file" accept={PHOTO_ACCEPT} className="sr-only" onChange={upload} />
             {t.photo ? <button type="button" className="linkish" onClick={() => set({ photo: '' })}>הסרה</button> : null}
             <p className="hint">חובה: תמונה ברורה של הפנים, בלי משקפי שמש. היא מגדילה פניות בערך פי שניים.</p>
             <Err k="photo" />
