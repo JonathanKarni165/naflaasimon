@@ -481,9 +481,12 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
   const [agree, setAgree] = useState(false);
   const locked = !!forSelf && initial?.approval === 'approved' && !user.isAdmin; // name, phone and birth date are fixed once a tutor is approved
 
+  const strict = !user.isAdmin || !!forSelf; // admins adding example profiles are exempt from the mandatory private details
+  // Red asterisk = required (same as the other forms since #113). The private details are optional only for admins' example profiles.
+  const reqAlways = <> <span className="req" aria-hidden="true">*</span></>;
+  const req = strict ? reqAlways : null;
   const validate = () => {
     const e = {};
-    const strict = !user.isAdmin || forSelf; // admins adding example profiles are exempt from the mandatory private details
     if (!t.name.trim()) e.name = 'כתבו שם';
     else if (strict && t.name.trim().split(/\s+/).length < 2) e.name = 'כתבו שם מלא (שם ושם משפחה)';
     if (strict && !t.photo) e.photo = 'צריך תמונה ברורה של הפנים';
@@ -508,7 +511,8 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
       if (why) e[k] = MESSAGES[why];
     }
     if (askTerms && !agree) e.agree = TERMS_ERROR;
-    if (strict || t.phone) { if (!isPhone(t.phone)) e.phone = PHONE_HINT; }
+    if (strict && !(t.phone || '').trim()) e.phone = 'כתבו מספר טלפון (חובה למורים, רק הצוות רואה אותו)';
+    else if ((strict || t.phone) && !isPhone(t.phone)) e.phone = 'בדקו את המספר: ' + PHONE_HINT;
     setErrors(e);
     return !Object.keys(e).length;
   };
@@ -555,6 +559,7 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
 
   return (
     <form className="form" onSubmit={submit} noValidate>
+      <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה. בלי שדות החובה אי אפשר לשלוח את הפרופיל לאישור.</p>
       <fieldset>
         <legend>פרטים בסיסיים</legend>
         <div className="photo-field">
@@ -568,12 +573,12 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
           </div>
         </div>
         <div className="f2">
-          <div><label className="field-label" htmlFor="tf-name">שם מלא</label><input id="tf-name" className="input" disabled={locked} value={t.name} onChange={(e) => set({ name: e.target.value })} /><Err k="name" />{locked ? <p className="hint">שם ותאריך לידה לא ניתנים לשינוי אחרי אישור. לתיקון פנו אלינו.</p> : null}</div>
-          <div><label className="field-label" htmlFor="tf-phone">טלפון (לא מוצג באתר, רק לצוות)</label><input id="tf-phone" className="input" dir="ltr" inputMode="tel" value={t.phone} onChange={(e) => set({ phone: e.target.value })} /><Err k="phone" /></div>
+          <div><label className="field-label" htmlFor="tf-name">שם מלא{req}</label><input id="tf-name" className="input" aria-required={strict} aria-invalid={!!errors.name} disabled={locked} value={t.name} onChange={(e) => set({ name: e.target.value })} /><Err k="name" />{locked ? <p className="hint">שם ותאריך לידה לא ניתנים לשינוי אחרי אישור. לתיקון פנו אלינו.</p> : null}</div>
+          <div><label className="field-label" htmlFor="tf-phone">טלפון (לא מוצג באתר, רק לצוות){req}</label><input id="tf-phone" className="input" type="tel" autoComplete="tel" placeholder="050-1234567" aria-required={strict} aria-invalid={!!errors.phone} dir="ltr" inputMode="tel" value={t.phone} onChange={(e) => set({ phone: e.target.value })} /><Err k="phone" /></div>
         </div>
         <div className="f2">
-          <div><label className="field-label" htmlFor="tf-birth">תאריך לידה (לא מוצג באתר)</label><BirthDateInput id="tf-birth" disabled={locked} value={t.birthDate || ''} onChange={(v) => set({ birthDate: v })} /><Err k="birthDate" /></div>
-          <div><label className="field-label" htmlFor="tf-address">כתובת מגורים (לא מוצגת באתר)</label><input id="tf-address" className="input" autoComplete="street-address" placeholder="רחוב, מספר, עיר" value={t.address || ''} onChange={(e) => set({ address: e.target.value })} /><Err k="address" /></div>
+          <div><label className="field-label" htmlFor="tf-birth">תאריך לידה (לא מוצג באתר){req}</label><BirthDateInput id="tf-birth" disabled={locked} value={t.birthDate || ''} onChange={(v) => set({ birthDate: v })} /><Err k="birthDate" /></div>
+          <div><label className="field-label" htmlFor="tf-address">כתובת מגורים (לא מוצגת באתר){req}</label><input id="tf-address" className="input" aria-required={strict} aria-invalid={!!errors.address} autoComplete="street-address" placeholder="רחוב, מספר, עיר" value={t.address || ''} onChange={(e) => set({ address: e.target.value })} /><Err k="address" /></div>
         </div>
         <p className="hint">המייל שלכם הוא המייל של החשבון: <bdi>{user.email}</bdi>. כל הפרטים האלה נחוצים לאימות, ורק הצוות רואה אותם.</p>
         {locked ? <p className="hint">שינוי בתמונה, בשורה עליכם או בתיאור עובר בדיקה קצרה של הצוות לפני שהוא מופיע באתר. עד אז תלמידים רואים את הגרסה הקודמת.</p> : null}
@@ -605,22 +610,22 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
             <label className="check"><input type="checkbox" checked={t.teachesFrontal} onChange={(e) => set({ teachesFrontal: e.target.checked })} /> שיעורים פרונטליים</label>
             {t.teachesFrontal ? (
               <div className="f3">
-                <div><label className="field-label" htmlFor="tf-city">עיר</label>
+                <div><label className="field-label" htmlFor="tf-city">עיר{reqAlways}</label>
                   <input id="tf-city" className="input" list="tf-cities" autoComplete="off" placeholder="התחילו להקליד, למשל קריית טבעון" value={t.city || ''} onChange={(e) => set({ city: e.target.value })} /><datalist id="tf-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist><Err k="city" />
                   <p className="hint">היישוב לא ברשימה? כתבו את השם שלו.</p></div>
-                <div className="f-full"><span className="field-label" id="tf-place-l">איפה מתקיים השיעור?</span>
+                <div className="f-full"><span className="field-label" id="tf-place-l">איפה מתקיים השיעור?{reqAlways}</span>
                   <div className="seg seg-3" role="group" aria-labelledby="tf-place-l">
                     {[['tutor', 'אצלי בבית'], ['student', 'בבית התלמיד'], ['both', 'שניהם']].map(([k, l]) => <button key={k} type="button" aria-pressed={t.lessonPlace === k} onClick={() => set({ lessonPlace: k })}>{l}</button>)}
                   </div><Err k="lessonPlace" /></div>
                 <div><label className="field-label" htmlFor="tf-area">שכונה או אזור (לא חובה)</label><input id="tf-area" className="input" placeholder="למשל: ליד הבורסה" value={t.area} onChange={(e) => set({ area: e.target.value })} /></div>
-                <div><label className="field-label" htmlFor="tf-pf">מחיר לשעה, פרונטלי (₪)</label><input id="tf-pf" className="input" type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceFrontal ?? ''} onChange={(e) => set({ priceFrontal: e.target.value })} /><Err k="priceFrontal" /></div>
+                <div><label className="field-label" htmlFor="tf-pf">מחיר לשעה, פרונטלי (₪){reqAlways}</label><input id="tf-pf" className="input" type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceFrontal ?? ''} onChange={(e) => set({ priceFrontal: e.target.value })} /><Err k="priceFrontal" /></div>
               </div>
             ) : null}
           </div>
           <div className={'mode-row' + (t.teachesOnline ? ' on' : '')}>
             <label className="check"><input type="checkbox" checked={t.teachesOnline} onChange={(e) => set({ teachesOnline: e.target.checked })} /> שיעורים אונליין</label>
             {t.teachesOnline ? (
-              <div className="f3"><div><label className="field-label" htmlFor="tf-po">מחיר לשעה, אונליין (₪)</label><input id="tf-po" className="input" type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceOnline ?? ''} onChange={(e) => set({ priceOnline: e.target.value })} /><Err k="priceOnline" /></div></div>
+              <div className="f3"><div><label className="field-label" htmlFor="tf-po">מחיר לשעה, אונליין (₪){reqAlways}</label><input id="tf-po" className="input" type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceOnline ?? ''} onChange={(e) => set({ priceOnline: e.target.value })} /><Err k="priceOnline" /></div></div>
             ) : null}
           </div>
           <Err k="mode" />
