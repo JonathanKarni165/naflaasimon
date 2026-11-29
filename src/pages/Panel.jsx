@@ -1022,6 +1022,16 @@ function PendingTutors({ onChange }) {
     if (!approve && !reason.trim()) { notify('כתבו סיבה לדחייה, המורה יראה אותה', true); return; }
     try { await api.reviewTutor(t.id, approve, reason); notify(approve ? 'המורה אושר ומופיע באתר' : 'המורה נדחה'); setOpen(null); refresh(); reload(); onChange?.(); } catch (e) { notify(e.message, true); }
   };
+  // The admin email's "לבדיקה ואישור" link (?approve=<tutor id>) opens that tutor's details right away.
+  const wantId = useRef((() => { try { return new URLSearchParams(window.location.search).get('approve') || ''; } catch { return ''; } })());
+  useEffect(() => {
+    const id = wantId.current;
+    if (!id || !all) return;
+    wantId.current = '';
+    const t = queue.find((x) => x.id === id);
+    if (!t) { notify('המורה הזה כבר לא ממתין לאישור'); return; }
+    show(t).then(() => setTimeout(() => document.getElementById(`pending-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150));
+  }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
   if (loading && !all) return <Loading />;
   return (
     <section className="pending-box" aria-label="מורים שממתינים לאישור">
@@ -1029,7 +1039,7 @@ function PendingTutors({ onChange }) {
       {!queue.length ? <p className="muted-text">אין מורים שממתינים לאישור כרגע.</p> : (
         <div className="admin-list">
           {queue.map((t) => (
-            <article key={t.id} className="admin-item pending-item">
+            <article key={t.id} id={`pending-${t.id}`} className={'admin-item pending-item' + (open?.id === t.id ? ' is-open' : '')}>
               <Avatar tutor={t} className="ai-photo" size={64} />
               <div className="ai-main">
                 <b>{t.name}</b>
