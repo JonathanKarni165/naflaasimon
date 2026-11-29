@@ -1432,8 +1432,9 @@ export function Header() {
             <a href={to('groups')} aria-current={cur('groups')}>קבוצות למידה</a>
           </nav>
           <div className="top-actions">
-            {user ? <UserMenu /> : route.name === 'login' || route.name === 'signup' ? null : <button type="button" className="btn btn-line" onClick={() => setLoginOpen(true)}>כניסה / הרשמה</button>}
+            {user ? <UserMenu /> : route.name === 'login' || route.name === 'signup' ? null : <button type="button" className="btn btn-line" onClick={() => setLoginOpen(true)}>כניסה<span className="hide-sm-text"> / הרשמה</span></button>}
             {isTutor ? null : <a className="btn btn-brass hide-sm" href={to('panel-new')}>פתיחת פרופיל מורה</a>}
+            {isTutor || route.name === 'panel-new' ? null : <a className="btn btn-brass join-tutor-sm" href={to('panel-new')}>הצטרפות כמורה</a>}
           </div>
         </div>
       </header>

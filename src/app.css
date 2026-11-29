@@ -1202,3 +1202,18 @@ h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 
 .price-clear { justify-self: start; font-size: .88rem; color: var(--purple); margin-top: 2px; }
 .err-hint { color: var(--danger); margin: 2px 0 0; }
 @media (min-width: 1024px) { .filters-inner .price-range { grid-column: span 2; max-width: 360px; } }
+
+/* Phone header: a compact black "הצטרפות כמורה" next to the login button, so tutors see it right away. */
+.join-tutor-sm { white-space: nowrap; }
+@media (max-width: 759px) {
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .top-actions .btn { min-height: 38px; padding: 7px 13px; font-size: 14px; }
+  .top .logo-text small { display: none; }
+}
+@media (max-width: 359px) { .top .logo-text b { font-size: 18px; } .top-actions .btn { padding: 7px 10px; font-size: 13px; } }
+@media (min-width: 760px) { .join-tutor-sm { display: none; } }
+@media (max-width: 759px) {
+  .hide-sm-text { display: none; }
+  .top .logo-text b { white-space: nowrap; }
+  .top .wrap { gap: 8px; }
+}
