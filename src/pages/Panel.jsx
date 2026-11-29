@@ -113,9 +113,10 @@ function PanelTabs() {
 }
 
 function MyProfile() {
-  const { api, user, version, reload, notify } = useApp();
+  const { api, user, version, reload, notify, route } = useApp();
   const [mine, loading, , refresh, loaded] = useLoad(() => api.getMyTutor(), [user.id, version]);
-  const [editing, setEditing] = useState(false);
+  // A brand-new account that came to open a tutor profile goes straight to the form (it skipped the welcome window).
+  const [editing, setEditing] = useState(() => route.name === 'panel-new' && user.profileDone === false);
   if (loading && !mine && !loaded) return <Loading />;
   if (!mine && !editing) {
     return (
@@ -528,6 +529,12 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
         priceOnline: t.teachesOnline ? Number(t.priceOnline) : null,
         experienceYears: t.experienceYears === '' ? null : Number(t.experienceYears),
       });
+      // A new account that signed up straight as a tutor: the same details also set up their basic account
+      // (name and birth date lock from here on, like after the welcome window), so nothing is asked twice.
+      if (forSelf && !initial && user.profileDone === false) {
+        await api.saveMyContact({ name: t.name.trim(), phone: t.phone, birthDate: t.birthDate, area: user.area || t.city || '' }).catch(() => {});
+        api.auth.acceptTerms?.().catch(() => {});
+      }
       onSaved(saved);
     } catch (e) {
       // A moderation error from the server names the column; mark that field.
