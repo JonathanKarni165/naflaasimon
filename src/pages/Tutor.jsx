@@ -30,7 +30,7 @@ export default function Tutor({ id }) {
       <div className="profile">
         <div className="profile-main">
           <header className="p-head">
-            <Avatar tutor={tutor} className="p-photo" eager />
+            <Avatar tutor={tutor} className="p-photo" eager alt={`${tutor.name}, מורה פרטי ל${(tutor.subjects || [])[0] || 'מתמטיקה'}${tutor.city && tutor.teachesFrontal ? ` ב${tutor.city}` : ''}`} />
             <div className="p-id">
               <MyTutorBadge tutor={tutor} />
               <h1>{tutor.name}{tutor.isExample ? <> <ExampleTag /></> : null}</h1>

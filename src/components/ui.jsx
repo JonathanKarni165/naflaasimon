@@ -14,11 +14,11 @@ export function Coin({ size = 30 }) {
   );
 }
 
-export function Avatar({ tutor, className = 'avatar', size, eager }) {
+export function Avatar({ tutor, className = 'avatar', size, eager, alt }) {
   // A photo that fails to load falls back to the default silhouette; while it loads the silhouette shows behind it.
   const [broken, setBroken] = useState(false);
   if (tutor?.photo && !broken) {
-    return <img className={className + ' photo-bg'} src={tutor.photo} alt={tutor.name} width={size || 520} height={size || 520} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" onError={() => setBroken(true)} />;
+    return <img className={className + ' photo-bg'} src={tutor.photo} alt={alt || tutor.name} width={size || 520} height={size || 520} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" onError={() => setBroken(true)} />;
   }
   return <TutorPhoto tutor={tutor} className={className + ' avatar-initials'} />;
 }

@@ -31,7 +31,7 @@ const LD = JSON.stringify([
   { '@context': 'https://schema.org', '@type': 'Organization', name: NAME, alternateName: 'Nafal Haasimon', url: SITE, logo: SITE + 'logo-512.png', email: 'nafalaasimon@gmail.com', description: 'מורים פרטיים למתמטיקה ועוד. חיפוש מורים וקבוצות למידה ופנייה ישירה, בלי עמלה.' },
 ]).replace(/</g, '\\u003c');
 
-function page({ path, title, description, image = OG, body, type = 'website', noindex = false, ld = '' }) {
+function page({ path, title, description, image = OG, body, type = 'website', noindex = false, ld = '', photo = null }) {
   const url = SITE + path + (path ? '/' : '');
   const full = title ? `${title} | ${NAME}` : `${NAME} | מורים פרטיים למתמטיקה ועוד`;
   let html = template
@@ -50,7 +50,7 @@ function page({ path, title, description, image = OG, body, type = 'website', no
   const file = join(DIST, path, 'index.html');
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
-  return noindex ? null : url;
+  return noindex ? null : { url, photo };
 }
 
 const link = (path, text) => `<a href="${esc('/' + path + (path ? '/' : ''))}">${esc(text)}</a>`;
@@ -100,10 +100,24 @@ for (const t of tutors) {
   const subj = (t.subjects || []).join(', ');
   const description = clip(`${t.name}, ${t.headline || 'מורה פרטי'}. ${subj}${where(t) ? ` · ${where(t)}` : ''}${prices(t) ? ` · ${prices(t)}` : ''}. ${t.about || ''}`);
   const rating = s.rating_count ? `<p>דירוג ${Number(s.rating_avg).toFixed(1)} מתוך 5 (${s.rating_count} ביקורות)</p>` : '';
+  const photo = t.photo ? (/^https?:/.test(t.photo) ? t.photo : SITE + t.photo.replace(/^\.?\//, '')) : null;
+  const first = (t.subjects || [])[0] || 'מתמטיקה';
+  // The photo is a real <img> with a describing alt, and is listed in the sitemap and in ProfilePage data,
+  // so Google Images can show it with the tutor's name and a link to this page (sample tutors stay out).
+  const alt = `${t.name}, מורה פרטי ל${first}${t.city && t.teaches_frontal ? ` ב${t.city}` : ''}`;
+  const url = `${SITE}tutor/${t.id}/`;
+  const ld = t.is_example ? '' : JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'ProfilePage', url, inLanguage: 'he',
+    mainEntity: {
+      '@type': 'Person', name: t.name, url, jobTitle: `מורה פרטי ל${first}`, description: t.headline || undefined,
+      ...(photo ? { image: { '@type': 'ImageObject', contentUrl: photo, caption: alt } } : {}),
+      knowsAbout: t.subjects || [], ...(t.city ? { address: { '@type': 'PostalAddress', addressLocality: t.city, addressCountry: 'IL' } } : {}),
+    },
+  }).replace(/</g, '\\u003c');
   urls.push(page({
-    path: `tutor/${t.id}`, noindex: !!t.is_example, title: `${t.name}, שיעורים פרטיים ב${(t.subjects || [])[0] || 'מתמטיקה'}`, description, type: 'profile',
-    image: t.photo ? (/^https?:/.test(t.photo) ? t.photo : SITE + t.photo.replace(/^\.?\//, '')) : OG,
-    body: `${nav}<article><h1>${esc(t.name)}</h1><p>${esc(t.headline || '')}</p>${rating}<p>מקצועות: ${esc(subj)}</p>${(t.topics || []).length ? `<p>קורסים ונושאים: ${esc(t.topics.join(', '))}</p>` : ''}<p>איפה: ${esc(where(t))}</p>${prices(t) ? `<p>מחיר: ${esc(prices(t))}</p>` : ''}${t.experience_years ? `<p>${esc(t.experience_years)} שנות ניסיון</p>` : ''}${t.about ? `<h2>קצת עליי</h2><p>${esc(t.about)}</p>` : ''}</article>`,
+    path: `tutor/${t.id}`, noindex: !!t.is_example, title: `${t.name}, מורה פרטי ל${first}`, description, type: 'profile', ld,
+    image: photo || OG, photo: photo && !t.is_example ? { loc: photo, title: alt } : null,
+    body: `${nav}<article>${photo ? `<img src="${esc(photo)}" alt="${esc(alt)}" width="400" height="400" style="width:200px;height:200px;object-fit:cover;border-radius:12px">` : ''}<h1>${esc(t.name)}</h1><p>${esc(t.headline || '')}</p>${rating}<p>מקצועות: ${esc(subj)}</p>${(t.topics || []).length ? `<p>קורסים ונושאים: ${esc(t.topics.join(', '))}</p>` : ''}<p>איפה: ${esc(where(t))}</p>${prices(t) ? `<p>מחיר: ${esc(prices(t))}</p>` : ''}${t.experience_years ? `<p>${esc(t.experience_years)} שנות ניסיון</p>` : ''}${t.about ? `<h2>קצת עליי</h2><p>${esc(t.about)}</p>` : ''}</article>`,
   }));
 }
 for (const g of groups) {
@@ -116,6 +130,7 @@ for (const g of groups) {
 }
 
 const today = new Date().toISOString().slice(0, 10);
-writeFileSync(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.filter(Boolean).map((u) => `  <url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+const imgTag = (p) => p ? `<image:image><image:loc>${esc(p.loc)}</image:loc><image:title>${esc(p.title)}</image:title></image:image>` : '';
+writeFileSync(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.filter(Boolean).map((u) => `  <url><loc>${esc(u.url)}</loc><lastmod>${today}</lastmod>${imgTag(u.photo)}</url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /panel\nDisallow: /chat/\n\nSitemap: ${SITE}sitemap.xml\n`);
 console.log(`prerendered ${urls.length} pages (${tutors.length} tutors, ${groups.length} groups); in sitemap: ${urls.filter(Boolean).length}`);
