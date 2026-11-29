@@ -317,6 +317,28 @@ export function declinedSeen() { try { return new Set(JSON.parse(localStorage.ge
 export const isDeclineSeen = (q, local) => !!q.declineSeen || local.has(q.id);
 export function markDeclinedSeen(id, api) { api?.markDeclineSeen?.(id).catch(() => {}); try { const s = declinedSeen(); s.add(id); localStorage.setItem(DECLINED_KEY, JSON.stringify([...s].slice(-300))); } catch { /* private mode */ } window.dispatchEvent(new Event('naflaasimon:seen')); }
 
+/** Keeps a chat list scrolled to the newest message (see InquiryChat); `force` is set by the sender for one update. */
+export function useStickToBottom(listRef, items, seen, force) {
+  const wasNear = useRef(true);
+  useEffect(() => {
+    const el = listRef.current; if (!el) return undefined;
+    const on = () => { wasNear.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, [listRef, items == null]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const el = listRef.current; if (!el || items == null) return;
+    const count = items.length;
+    if (seen.current === -1 || force.current || (count > seen.current && wasNear.current)) {
+      el.scrollTop = el.scrollHeight;
+      // Photos, fonts or the window settling can still change the height right after: once more on the next frame.
+      requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; wasNear.current = true; });
+    }
+    force.current = false;
+    seen.current = count;
+  }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export function InquiryChat({ q, asTutor }) {
   const { api, notify, version, reload } = useApp();
   const [msgs, setMsgs] = useState(null);
@@ -328,15 +350,11 @@ export function InquiryChat({ q, asTutor }) {
     api.listInquiryMessages(q.id).then((m) => live && setMsgs(m), () => live && setMsgs([]));
     return () => { live = false; };
   }, [api, q.id, version]);
-  // Jump to the newest message only on first load, or when a message arrives while you're already at the bottom.
+  // Newest message in view: on opening, after you send, and when a message arrives while you're at the bottom.
+  // If you scrolled up to read older messages, a new message from the other side doesn't pull you down.
   const seen = useRef(-1);
-  useEffect(() => {
-    const el = listRef.current; if (!el || msgs == null) return;
-    const count = msgs.length;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-    if (seen.current === -1 || (count > seen.current && nearBottom)) el.scrollTop = el.scrollHeight;
-    seen.current = count;
-  }, [msgs]);
+  const toBottom = useRef(false);
+  useStickToBottom(listRef, msgs, seen, toBottom);
 
   const tutorName = q.tutor?.name || 'המורה';
   const items = [
@@ -351,8 +369,8 @@ export function InquiryChat({ q, asTutor }) {
     setBusy(true);
     try {
       const m = await api.sendInquiryMessage(q.id, t, asTutor);
+      toBottom.current = true;
       setMsgs((list) => [...(list || []), m]); setText('');
-      requestAnimationFrame(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; });
       reload(); // status (new → answered) and the inbox badge update everywhere
     } catch (err) { notify(err.message, true); }
     setBusy(false);

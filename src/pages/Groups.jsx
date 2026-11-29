@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useLoad, useMinLoad, to } from '../state.jsx';
 import { optionLabel, norm } from '../data/topics.js';
 import { money, dateLong, relDays, dateShort, isPhone, PHONE_HINT, groupEnded, sessionsLeft } from '../lib/format.js';
 import { useSearchLog } from '../lib/searchlog.js';
-import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay, ExampleTag, Pending } from '../components/ui.jsx';
+import { GroupCard, GuestRequest, Seg, TopicPicker, SeatDots, Avatar, Verified, Stars, Loading, Empty, ChatOverlay, ExampleTag, Pending, useStickToBottom } from '../components/ui.jsx';
 
 export const isMarathon = (g) => Number(g.sessions) <= 1 || /מרתון/.test(g.title || '');
 
@@ -123,8 +123,14 @@ function Comments({ messages, isTutor, tutorPlaceholder, onSend }) {
   const sendTop = async (e) => {
     e.preventDefault();
     if (!top.trim()) return;
-    if (await onSend(top.trim(), null)) setTop('');
+    toBottom.current = true;
+    if (await onSend(top.trim(), null)) setTop(''); else toBottom.current = false;
   };
+  // New questions go at the end: keep the newest in view (on opening, after sending, or while already at the bottom).
+  const listRef = useRef(null);
+  const seen = useRef(-1);
+  const toBottom = useRef(false);
+  useStickToBottom(listRef, messages, seen, toBottom);
   const node = (m, depth) => (
     <li key={m.id} className={'cm' + (m.isTutor ? ' tutor' : '')}>
       <div className="cm-body">
@@ -146,7 +152,7 @@ function Comments({ messages, isTutor, tutorPlaceholder, onSend }) {
   const roots = kids.root || [];
   return (
     <div className="comments">
-      {roots.length ? <ul className="cm-list root">{roots.map((m) => node(m, 1))}</ul> : <p className="muted-text">עוד אין שאלות. רוצים לדעת משהו לפני שנרשמים? שאלו כאן.</p>}
+      {roots.length ? <ul className="cm-list root" ref={listRef}>{roots.map((m) => node(m, 1))}</ul> : <p className="muted-text">עוד אין שאלות. רוצים לדעת משהו לפני שנרשמים? שאלו כאן.</p>}
       <form className="msg-form" onSubmit={sendTop}>
         <label className="sr-only" htmlFor="msg">הודעה חדשה</label>
         <input id="msg" className="input" maxLength={1000} value={top} onChange={(e) => setTop(e.target.value)} placeholder={isTutor ? tutorPlaceholder : 'למשל: יש הקלטה למי שלא מגיע?'} />
