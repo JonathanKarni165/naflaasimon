@@ -1217,3 +1217,4 @@ h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 
   .top .logo-text b { white-space: nowrap; }
   .top .wrap { gap: 8px; }
 }
+.pending-item.is-open { outline: 3px solid var(--gold, #DFC166); outline-offset: 2px; }
