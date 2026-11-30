@@ -66,26 +66,7 @@ export default function Panel() {
       </main>
     );
   }
-  if (route.name === 'panel-chats') return <ChatsPage />;
   return <PanelTabs />;
-}
-
-/** "צ׳אטים" (top menu): every conversation in one page. A tutor sees inquiries from students; everyone sees their own
- *  conversations with tutors. Each one opens in the usual chat window. */
-function ChatsPage() {
-  const { user } = useApp();
-  const [mine, loading, , , loaded] = useMyTutor();
-  const [studentView] = useStudentView();
-  const isTutor = !!mine;
-  if (loading && mine == null && !loaded) return <main className="wrap page-pad"><Loading /></main>;
-  const tutorPart = isTutor ? <section key="t" className="chats-sec"><h2 className="sub-h">פניות מתלמידים</h2><Inbox /></section> : null;
-  const studentPart = <section key="s" className="chats-sec"><h2 className="sub-h">השיחות שלי עם מורים</h2><MySeats openId={null} chatsOnly /></section>;
-  return (
-    <main className="wrap page-pad">
-      <div className="page-head"><h1>הצ׳אטים שלי</h1><p className="muted-text">כל השיחות במקום אחד, החדשות למעלה. שלום {user.name.split(' ')[0]}.</p></div>
-      {isTutor && !studentView ? [tutorPart, studentPart] : [studentPart, tutorPart]}
-    </main>
-  );
 }
 
 function FreshBadge() {
@@ -906,7 +887,7 @@ function GroupForm({ initial, tutors, onSaved, onCancel }) {
   );
 }
 
-function MySeats({ openId, chatsOnly }) {
+function MySeats({ openId }) {
   const { api, user, groups, version } = useApp();
   const [seats, loading] = useLoad(() => api.mySeats(), [user.id, version]);
   const [inqs, loadingQ] = useLoad(() => api.myInquiries(), [user.id, version]);
@@ -928,9 +909,9 @@ function MySeats({ openId, chatsOnly }) {
   const list = (seats || []).map((s) => ({ s, g: (groups || []).find((g) => g.id === s.groupId) })).filter((x) => x.g);
   return (
     <div className="my-requests">
-      {chatsOnly ? null : <MyTutors />}
+      <MyTutors />
       <section>
-        {chatsOnly ? null : <h2 className="sub-h">פניות ששלחתי למורים</h2>}
+        <h2 className="sub-h">פניות ששלחתי למורים</h2>
         {!(inqs || []).length ? <p className="muted-text">עוד לא שלחתם פנייה. <a href={to('search')}>חיפוש מורה</a></p> : (
           <>
             {active.length ? (
@@ -947,8 +928,8 @@ function MySeats({ openId, chatsOnly }) {
           </>
         )}
       </section>
-      {chatsOnly && !list.length ? null : <section>
-        <h2 className="sub-h">{chatsOnly ? 'צ׳אטי הקבוצות שלי' : 'קבוצות שנרשמתי אליהן'}</h2>
+      <section>
+        <h2 className="sub-h">קבוצות שנרשמתי אליהן</h2>
         {!list.length ? <p className="muted-text">עוד לא נרשמתם לקבוצה. <a href={to('groups')}>לקבוצות הלמידה</a></p> : (
           <div className="admin-list">
             {list.map(({ s, g }) => (
@@ -962,7 +943,7 @@ function MySeats({ openId, chatsOnly }) {
             ))}
           </div>
         )}
-      </section>}
+      </section>
     </div>
   );
 }

@@ -1221,9 +1221,3 @@ h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 
   .top .wrap { gap: 8px; }
 }
 .pending-item.is-open { outline: 3px solid var(--gold, #DFC166); outline-offset: 2px; }
-
-/* "צ׳אטים" in the menus: count of new things on the tab; on the phone bar a red dot with the number on the icon. */
-.links .chat-badge { background: #C62828; color: #fff; min-width: 20px; height: 20px; font-size: 12px; }
-.bn-icon { position: relative; display: inline-grid; place-items: center; }
-.bn-dot { position: absolute; top: -4px; inset-inline-end: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 800; }
-.chats-sec + .chats-sec { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }

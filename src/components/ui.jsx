@@ -1325,7 +1325,6 @@ const ICONS = {
   search: <Icon d={<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>} />,
   groups: <Icon d={<><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M15 14.5c3 0 6 1.8 6 5.5" /></>} />,
   panel: <Icon d={<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 9v11" /></>} />,
-  chats: <Icon d={<><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M8.5 11h7M8.5 14h4.5" /></>} />,
 };
 
 const POP_ICONS = {
@@ -1427,27 +1426,11 @@ export function OfflineBar() {
   return <div className="offline-bar" role="status">אין חיבור לאינטרנט. מוצג המידע האחרון שנטען, ונעדכן כשהחיבור יחזור.</div>;
 }
 
-/** New things waiting in the chats: new inquiries for a tutor, plus "לא מתאים" answers the student hasn't opened yet. */
-export function useChatAlerts() {
-  const { user, api, version } = useApp();
-  const [mine] = useMyTutor();
-  const isTutor = !!(user && mine);
-  const [inbox] = useLoad(() => (user && isTutor ? api.tutorInquiries().catch(() => []) : Promise.resolve([])), [user?.id, isTutor, version]);
-  const [myInq] = useLoad(() => (user ? api.myInquiries().catch(() => []) : Promise.resolve([])), [user?.id, version]);
-  const [, bump] = useState(0);
-  useEffect(() => { const on = () => bump((n) => n + 1); window.addEventListener('naflaasimon:seen', on); return () => window.removeEventListener('naflaasimon:seen', on); }, []);
-  if (!user) return 0;
-  const seen = declinedSeen();
-  return (inbox || []).filter((q) => q.status === 'new').length + (myInq || []).filter((q) => q.status === 'declined' && !isDeclineSeen(q, seen)).length;
-}
-const ChatBadge = ({ n }) => (n ? <span className="badge chat-badge" aria-label={`${n} חדשות`}><bdi>{n}</bdi></span> : null);
-
 export function Header() {
   const { user, setLoginOpen, route, api } = useApp();
   const [mine] = useMyTutor();
   const isTutor = !!(user && mine);
   const cur = (n) => (route.name === n || route.name.startsWith(n + '-') ? 'page' : undefined);
-  const alerts = useChatAlerts();
   return (
     <>
       <header className="top">
@@ -1459,8 +1442,6 @@ export function Header() {
           <nav className="links" aria-label="ראשי">
             <a href={to('search')} aria-current={cur('search')}>חיפוש מורים</a>
             <a href={to('groups')} aria-current={cur('groups')}>קבוצות למידה</a>
-            {/* All conversations in one place (students' chats with tutors and tutors' inquiries from students). */}
-            {user ? <a href={to('panel-chats')} aria-current={route.name === 'panel-chats' || route.name === 'chat' ? 'page' : undefined}>צ׳אטים<ChatBadge n={alerts} /></a> : null}
           </nav>
           <div className="top-actions">
             {user ? <UserMenu /> : route.name === 'login' || route.name === 'signup' ? null : <button type="button" className="btn btn-line" onClick={() => setLoginOpen(true)}>כניסה<span className="hide-sm-text"> / הרשמה</span></button>}
@@ -1479,18 +1460,13 @@ export function BottomNav() {
   const [mine] = useMyTutor();
   // Someone without a tutor profile opens their own conversations, not the tutor sign-up form.
   const me = user && !mine ? 'panel-seats' : 'panel';
-  const alerts = useChatAlerts();
-  // Signed in: "צ׳אטים" takes the place of "בית" (the logo already leads home).
-  const items = user
-    ? [['panel-chats', 'chats', 'צ׳אטים'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], [me, 'panel', 'אזור אישי']]
-    : [['', 'home', 'בית'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], [me, 'panel', 'אזור אישי']];
-  const isChats = route.name === 'panel-chats' || route.name === 'chat';
-  const active = (n) => (n === '' ? route.name === 'home' : n === 'panel-chats' ? isChats : route.name === n || route.name.startsWith(n + '-') && !isChats || (n === 'search' && route.name === 'tutor') || (n === 'groups' && route.name === 'group') || (n.startsWith('panel') && !isChats && route.name.startsWith('panel')));
+  const items = [['', 'home', 'בית'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], [me, 'panel', 'אזור אישי']];
+  const active = (n) => (n === '' ? route.name === 'home' : route.name === n || route.name.startsWith(n + '-') || (n === 'search' && route.name === 'tutor') || (n === 'groups' && route.name === 'group') || (n.startsWith('panel') && (route.name === 'chat' || route.name.startsWith('panel'))));
   return (
     <nav className="bottom-nav" aria-label="ניווט מהיר">
       {items.map(([h, icon, label]) => (
         <a key={icon} href={to(h)} onClick={(e) => { if (!h) { e.preventDefault(); go(''); } }} aria-current={active(h) ? 'page' : undefined}>
-          <span className="bn-icon">{ICONS[icon]}{icon === 'chats' && alerts ? <span className="bn-dot" aria-label={`${alerts} חדשות`}>{alerts}</span> : null}</span><span>{label}</span>
+          {ICONS[icon]}<span>{label}</span>
         </a>
       ))}
     </nav>
