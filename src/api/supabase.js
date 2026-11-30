@@ -333,6 +333,16 @@ export async function tutorInquiries() {
   if (!ids.length) return [];
   return attachTutors(check(await sb.from('inquiries').select('*').in('tutor_id', ids).order('created_at', { ascending: false })).map(inquiryFromRow));
 }
+/** How many chat messages (and, for a tutor, new inquiries) arrived after `since` from the other side. */
+export async function unreadChatCount(since, asTutor) {
+  if (!user) return 0;
+  const list = asTutor ? await tutorInquiries() : await myInquiries();
+  if (!list.length) return 0;
+  const fresh = asTutor ? list.filter((q) => q.status === 'new' && (q.createdAt || '') > since).length : 0;
+  const { count, error } = await sb.from('inquiry_messages').select('id', { count: 'exact', head: true })
+    .in('inquiry_id', list.map((q) => q.id)).eq('from_tutor', !asTutor).gt('created_at', since);
+  return fresh + (error ? 0 : count || 0);
+}
 export async function answerInquiry(id, { status, reply }) {
   need();
   check(await sb.rpc('answer_inquiry', { q: id, p_status: status ?? null, p_reply: reply ?? null }));
