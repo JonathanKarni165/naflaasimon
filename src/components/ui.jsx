@@ -1313,7 +1313,33 @@ const ICONS = {
   search: <Icon d={<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>} />,
   groups: <Icon d={<><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M15 14.5c3 0 6 1.8 6 5.5" /></>} />,
   panel: <Icon d={<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 9v11" /></>} />,
+  chats: <Icon d={<><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>} />,
 };
+
+/** "צ'אטים": where a person's conversations live (tutor view → inquiries from students, otherwise their own chats),
+ *  and how many messages arrived since they last opened it on this device. */
+const CHATS_SEEN = 'naflaasimon-chats-seen';
+export function useChats() {
+  const { user, api, route, version } = useApp();
+  const [mine] = useMyTutor();
+  const [studentView] = useStudentView();
+  const asTutor = !!(user && mine && !studentView);
+  const target = asTutor ? 'panel-inbox' : 'panel-seats';
+  const here = route.name === target || route.name === 'chat';
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!user) { setCount(0); return; }
+    const now = new Date().toISOString();
+    if (here) { try { localStorage.setItem(CHATS_SEEN, now); } catch { /* private mode */ } setCount(0); return; }
+    let since = ''; try { since = localStorage.getItem(CHATS_SEEN) || ''; } catch { /* private mode */ }
+    if (!since) { since = new Date(Date.now() - 7 * 864e5).toISOString(); }
+    let live = true;
+    (api.unreadChatCount ? api.unreadChatCount(since, asTutor) : Promise.resolve(0)).then((n) => { if (live) setCount(n || 0); }).catch(() => {});
+    return () => { live = false; };
+  }, [user?.id, asTutor, here, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { target, count, show: !!user };
+}
+const ChatBadge = ({ n }) => (n ? <span className="chat-badge" aria-label={`${n} הודעות חדשות`}>{n > 9 ? '9+' : n}</span> : null);
 
 const POP_ICONS = {
   tutor: <Icon d={<><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M7 20h10M12 16v4M7 9l3 3 5-5" /></>} />,
@@ -1418,6 +1444,7 @@ export function Header() {
   const { user, setLoginOpen, route, api } = useApp();
   const [mine] = useMyTutor();
   const isTutor = !!(user && mine);
+  const chats = useChats();
   const cur = (n) => (route.name === n || route.name.startsWith(n + '-') ? 'page' : undefined);
   return (
     <>
@@ -1430,6 +1457,7 @@ export function Header() {
           <nav className="links" aria-label="ראשי">
             <a href={to('search')} aria-current={cur('search')}>חיפוש מורים</a>
             <a href={to('groups')} aria-current={cur('groups')}>קבוצות למידה</a>
+            {chats.show ? <a href={to(chats.target)} aria-current={route.name === chats.target || route.name === 'chat' ? 'page' : undefined}>צ׳אטים<ChatBadge n={chats.count} /></a> : null}
           </nav>
           <div className="top-actions">
             {user ? <UserMenu /> : route.name === 'login' || route.name === 'signup' ? null : <button type="button" className="btn btn-line" onClick={() => setLoginOpen(true)}>כניסה<span className="hide-sm-text"> / הרשמה</span></button>}
@@ -1447,14 +1475,16 @@ export function BottomNav() {
   const { route, user } = useApp();
   const [mine] = useMyTutor();
   // Someone without a tutor profile opens their own conversations, not the tutor sign-up form.
-  const me = user && !mine ? 'panel-seats' : 'panel';
-  const items = [['', 'home', 'בית'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], [me, 'panel', 'אזור אישי']];
-  const active = (n) => (n === '' ? route.name === 'home' : route.name === n || route.name.startsWith(n + '-') || (n === 'search' && route.name === 'tutor') || (n === 'groups' && route.name === 'group') || (n.startsWith('panel') && (route.name === 'chat' || route.name.startsWith('panel'))));
+  const chats = useChats();
+  // Conversations have their own "צ׳אטים" item, so a student's "אזור אישי" opens their details.
+  const me = user && !mine ? (chats.show ? 'panel-me' : 'panel-seats') : 'panel';
+  const items = [['', 'home', 'בית'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], ...(chats.show ? [[chats.target, 'chats', 'צ׳אטים']] : []), [me, 'panel', 'אזור אישי']];
+  const active = (n) => (chats.show && n === chats.target ? (route.name === n || route.name === 'chat') : chats.show && n === me && (route.name === chats.target || route.name === 'chat') ? false : n === '' ? route.name === 'home' : route.name === n || route.name.startsWith(n + '-') || (n === 'search' && route.name === 'tutor') || (n === 'groups' && route.name === 'group') || (n.startsWith('panel') && (route.name === 'chat' || route.name.startsWith('panel'))));
   return (
     <nav className="bottom-nav" aria-label="ניווט מהיר">
       {items.map(([h, icon, label]) => (
         <a key={icon} href={to(h)} onClick={(e) => { if (!h) { e.preventDefault(); go(''); } }} aria-current={active(h) ? 'page' : undefined}>
-          {ICONS[icon]}<span>{label}</span>
+          <span className="bn-ic">{ICONS[icon]}{icon === 'chats' ? <ChatBadge n={chats.count} /> : null}</span><span>{label}</span>
         </a>
       ))}
     </nav>

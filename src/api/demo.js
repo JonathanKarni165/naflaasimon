@@ -147,6 +147,7 @@ export async function sendInquiryMessage(inquiryId, text, asTutor) {
   if (fromTutor && q.status === 'new') q.status = 'replied';
   save(); return wait(clone(m));
 }
+export async function unreadChatCount() { return 0; }
 export async function myInquiries() {
   if (!user) return [];
   return wait(db().inquiries.filter((q) => q.userId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(withTutor));
