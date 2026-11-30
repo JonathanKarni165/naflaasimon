@@ -41,7 +41,7 @@ class ErrorBoundary extends Component {
     return (
       <main className="wrap page-pad crash" role="alert" style={{ minHeight: '60vh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center' }}>
         <h1>משהו השתבש בטעינת העמוד</h1>
-        <p className="muted-text">כנראה עלתה גרסה חדשה של האתר בזמן שהדף היה פתוח. טעינה מחדש תסדר את זה.</p>
+        <p className="muted-text">לרוב טעינה מחדש של הדף מסדרת את זה (למשל אם עלתה גרסה חדשה של האתר בזמן שהדף היה פתוח).</p>
         <div><button type="button" className="btn btn-brand" onClick={() => window.location.reload()}>טעינה מחדש</button></div>
       </main>
     );

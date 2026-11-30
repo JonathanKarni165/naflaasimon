@@ -1266,6 +1266,13 @@ export function ProfileSetup() {
     if (show && !d.open) { setF({ name: user.name || '', phone: user.phone || '', birthDate: '', area: user.area || '' }); d.showModal(); }
     if (!show && d.open) d.close();
   }, [show, user]);
+  // Changed your mind while signing up? Closing the window (×, "לא עכשיו", Esc or the phone's back button) signs you out
+  // again, so you're back where you were, as a guest. Using the site signed in still needs the name and terms first.
+  const leave = () => { if (!busy) api.auth.signOut().catch(() => {}); };
+  // Armed a moment later: the login window closes at the same time and steps back in history, which would eat this entry.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!show) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 400); return () => clearTimeout(t); }, [show]);
+  useBackToClose(show && armed, leave);
   const emailName = (user?.email || '').split('@')[0];
   const needAgree = () => { if (agree) return false; setAgreeErr(TERMS_ERROR); return true; };
   const save = async (e) => {
@@ -1280,9 +1287,10 @@ export function ProfileSetup() {
     setBusy(false);
   };
   return (
-    <dialog ref={ref} className="modal" onCancel={(e) => e.preventDefault()}>
-      {f ? (
+    <dialog ref={ref} className="modal modal-wide setup-modal" onCancel={(e) => { e.preventDefault(); leave(); }}>
+      {f && user ? (
         <form className="modal-body setup-form" onSubmit={save} noValidate>
+          <button type="button" className="modal-x" onClick={leave} aria-label="ביטול ההרשמה ויציאה">×</button>
           <Coin size={44} />
           <h2>ברוכים הבאים</h2>
           <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
@@ -1297,8 +1305,12 @@ export function ProfileSetup() {
           <input id="su-area" className="input" list="su-cities" autoComplete="off" placeholder="עיר או שכונה" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} />
           <datalist id="su-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
           <p className="fine">המייל שלכם: <bdi>{user.email}</bdi></p>
-          <TermsCheck id="su-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setAgreeErr(''); }} error={agreeErr} />
-          <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button></div>
+          {/* Terms and the save button stay in view at the bottom, also when the window has to scroll on a small screen. */}
+          <div className="setup-foot">
+            <TermsCheck id="su-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setAgreeErr(''); }} error={agreeErr} />
+            <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button></div>
+            <button type="button" className="linkish small setup-leave" onClick={leave}>לא עכשיו, לצאת מהחשבון</button>
+          </div>
         </form>
       ) : null}
     </dialog>
