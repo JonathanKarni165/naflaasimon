@@ -1469,7 +1469,7 @@ export function Header() {
           <nav className="links" aria-label="ראשי">
             <a href={to('search')} aria-current={cur('search')}>חיפוש מורים</a>
             <a href={to('groups')} aria-current={cur('groups')}>קבוצות למידה</a>
-            {chats.show ? <a href={to(chats.target)} aria-current={route.name === chats.target || route.name === 'chat' ? 'page' : undefined}>צ׳אטים<ChatBadge n={chats.count} /></a> : null}
+            {chats.show ? <a href={to(chats.target)} aria-current={route.name === chats.target || route.name === 'chat' ? 'page' : undefined}>אזור אישי<ChatBadge n={chats.count} /></a> : null}
           </nav>
           <div className="top-actions">
             {user ? <UserMenu /> : route.name === 'login' || route.name === 'signup' ? null : <button type="button" className="btn btn-line" onClick={() => setLoginOpen(true)}>כניסה<span className="hide-sm-text"> / הרשמה</span></button>}
@@ -1486,17 +1486,16 @@ export function Header() {
 export function BottomNav() {
   const { route, user } = useApp();
   const [mine] = useMyTutor();
-  // Someone without a tutor profile opens their own conversations, not the tutor sign-up form.
   const chats = useChats();
-  // Conversations have their own "צ׳אטים" item, so a student's "אזור אישי" opens their details.
-  const me = user && !mine ? (chats.show ? 'panel-me' : 'panel-seats') : 'panel';
-  const items = [['', 'home', 'בית'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], ...(chats.show ? [[chats.target, 'chats', 'צ׳אטים']] : []), [me, 'panel', 'אזור אישי']];
-  const active = (n) => (chats.show && n === chats.target ? (route.name === n || route.name === 'chat') : chats.show && n === me && (route.name === chats.target || route.name === 'chat') ? false : n === '' ? route.name === 'home' : route.name === n || route.name.startsWith(n + '-') || (n === 'search' && route.name === 'tutor') || (n === 'groups' && route.name === 'group') || (n.startsWith('panel') && (route.name === 'chat' || route.name.startsWith('panel'))));
+  // One "אזור אישי" item: it opens the conversations (as in the top menu) and carries the red count of new messages.
+  const me = chats.show ? chats.target : user && !mine ? 'panel-seats' : 'panel';
+  const items = [['', 'home', 'בית'], ['search', 'search', 'חיפוש'], ['groups', 'groups', 'קבוצות'], [me, 'panel', 'אזור אישי']];
+  const active = (n) => (n === '' ? route.name === 'home' : route.name === n || route.name.startsWith(n + '-') || (n === 'search' && route.name === 'tutor') || (n === 'groups' && route.name === 'group') || (n.startsWith('panel') && (route.name === 'chat' || route.name.startsWith('panel'))));
   return (
     <nav className="bottom-nav" aria-label="ניווט מהיר">
       {items.map(([h, icon, label]) => (
         <a key={icon} href={to(h)} onClick={(e) => { if (!h) { e.preventDefault(); go(''); } }} aria-current={active(h) ? 'page' : undefined}>
-          <span className="bn-ic">{ICONS[icon]}{icon === 'chats' ? <ChatBadge n={chats.count} /> : null}</span><span>{label}</span>
+          <span className="bn-ic">{ICONS[icon]}{icon === 'panel' ? <ChatBadge n={chats.count} /> : null}</span><span>{label}</span>
         </a>
       ))}
     </nav>
