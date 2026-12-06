@@ -1041,7 +1041,12 @@ img.photo-bg { background: #F4E29C url("data:image/svg+xml,%3Csvg xmlns='http://
    summary stay for larger screens. */
 @media (max-width: 759px) {
   .hero-video .hero-media, .hero-video .hero-shade { aspect-ratio: 16 / 9; }
-  .hero-video .hero-points, .hero-video .proof-row { display: none; }
+  .hero-video .proof-row { display: none; }
+  /* The three points stay, as small chips (two short rows at most). */
+  .hero-video .hero-points { gap: 6px; margin: 8px 0 6px; }
+  .hero-video .hero-points li { flex: none; font-size: 12.5px; padding: 4px 9px 4px 10px; gap: 5px; white-space: nowrap; }
+  .hero-video .hero-points .hp-ic { width: 18px; height: 18px; }
+  .hero-video .hero-points .hp-ic svg { width: 12px; height: 12px; }
   .hero-video h1 { font-size: clamp(32px, 9vw, 44px); }
   .hero-video p.lead { font-size: 16px; }
   .hero.hero-video { padding-bottom: 76px; }
