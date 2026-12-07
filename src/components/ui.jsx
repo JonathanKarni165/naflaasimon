@@ -705,7 +705,7 @@ export function InquiryBox({ tutor }) {
                       <Seg label="iq-mode" value={f.mode} onChange={(mode) => setF({ ...f, mode })} options={[['frontal', 'פרונטלי'], ['online', 'אונליין'], ['', 'לא משנה']]} />
                     </>
                   ) : null}
-                  <span className="field-label">מתי נוח לכם? <small className="muted-text">(לא חובה)</small></span>
+                  <span className="field-label">מתי נוח לכם?</span>
                   <p className="hint wg-skip-hint">אפשר לסמן כמה זמנים, או לא לסמן כלום ולהמשיך. את השעות המדויקות אפשר לתאם עם המורה בצ׳אט.</p>
                   <WeekGrid mode="pick" value={f.slots} allowed={tutor.availability} onChange={(slots) => setF({ ...f, slots })} label="בחירת זמנים נוחים" />
                   {(tutor.availability || []).length ? <p className="wg-legend"><span><i className="free" />זמן פנוי אצל המורה</span><span><i />בחרתם</span></p> : null}
@@ -717,7 +717,7 @@ export function InquiryBox({ tutor }) {
               ) : null}
               {step === 2 ? (
                 <>
-                  <label className="field-label" htmlFor="iq-note">הודעה אישית למורה <small className="muted-text">(לא חובה)</small></label>
+                  <label className="field-label" htmlFor="iq-note">הודעה אישית למורה</label>
                   <textarea id="iq-note" className="input inq-note" rows={4} maxLength={600} value={f.note}
                     placeholder="ספרו למורה במילים שלכם: מה קשה לכם, מתי המבחן, שאלות על השיעורים…"
                     onChange={(e) => setF({ ...f, note: e.target.value })} />
