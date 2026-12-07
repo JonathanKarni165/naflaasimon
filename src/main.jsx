@@ -128,4 +128,24 @@ function App() {
   );
 }
 
+/* The part of the screen the user really sees (it shrinks when the phone keyboard opens, and on iPhone it
+   leaves out the browser toolbars). Dialogs and the chat window size themselves by it, so their buttons stay on screen. */
+function trackVisibleViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+  let raf = 0;
+  const set = () => {
+    raf = 0;
+    root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+    root.style.setProperty('--vvt', `${Math.round(vv.offsetTop)}px`);
+    root.classList.toggle('kb-open', window.innerHeight - vv.height > 150);
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(set); };
+  vv.addEventListener('resize', queue);
+  vv.addEventListener('scroll', queue);
+  set();
+}
+trackVisibleViewport();
+
 createRoot(document.getElementById('root')).render(<ErrorBoundary><AppProvider><App /></AppProvider></ErrorBoundary>);

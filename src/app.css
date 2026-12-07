@@ -1233,3 +1233,32 @@ h1 .tag.example-tag { font-size: 16px; padding: 4px 12px; box-shadow: 3px 3px 0 
 .chat-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; }
 .bn-ic .chat-badge { position: absolute; top: -7px; inset-inline-end: -16px; box-shadow: 0 0 0 2px var(--surface, #fff); }
 .links .chat-badge { margin-inline-start: 6px; vertical-align: 2px; }
+
+/* Phones: dialogs and the chat window fit the part of the screen that is really visible (--vvh, set in main.jsx):
+   under the iPhone browser bars and above the keyboard. Their buttons stay on screen, clear of the home bar. */
+.modal { max-height: calc(var(--vvh, 100dvh) - 32px); }
+.modal[open] > .modal-body, .modal[open] > form.modal-body { max-height: calc(var(--vvh, 100dvh) - 36px); }
+@media (max-width: 560px) {
+  .inq-modal[open] { position: fixed; inset: var(--vvt, 0px) 0 auto 0; height: var(--vvh, 100dvh); max-height: none; margin: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .inq-modal[open] > form.inq-wiz { max-height: calc(var(--vvh, 100dvh) - 16px - env(safe-area-inset-top, 0px)); overflow: hidden; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .inq-wiz .wiz-actions { padding-top: 10px; border-top: 1px solid var(--line); }
+}
+@media (max-width: 600px) {
+  .chat-overlay { inset: var(--vvt, 0px) 0 auto 0; height: var(--vvh, 100dvh); }
+  .chat-win { height: 100%; gap: 10px; padding: max(12px, env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .chat-win .chat { padding: 10px; }
+  .chat-win .chat-list { min-height: 0; }
+}
+/* Keyboard open (or a very short screen): the messages and the typing box get the room; the extras step aside. */
+.kb-open .chat-win { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.kb-open .chat-win-head { padding-bottom: 6px; }
+.kb-open .chat-win-av { width: 34px; height: 34px; border-radius: 10px; }
+.kb-open .chat-win-who .status, .kb-open .chat-win-hint, .kb-open .chat-win-info, .kb-open .chat-win-foot { display: none; }
+.kb-open .chat-win .chat-list { min-height: 0; }
+@media (max-height: 520px) {
+  .chat-win { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .chat-win-head { padding-bottom: 6px; }
+  .chat-win-av { width: 34px; height: 34px; border-radius: 10px; }
+  .chat-win-who .status, .chat-win-hint, .chat-win-info, .chat-win-foot { display: none; }
+  .chat-win .chat-list { min-height: 0; }
+}
