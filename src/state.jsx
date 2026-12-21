@@ -106,6 +106,12 @@ export function AppProvider({ children }) {
     document.addEventListener('click', click);
     return () => { window.removeEventListener('popstate', on); window.removeEventListener('naflaasimon:route', on); document.removeEventListener('click', click); };
   }, []);
+  // Sign-in that came back from Google but failed: say so and offer the login window again, never a blank page.
+  useEffect(() => {
+    const on = () => { const text = api.auth.takeError?.(); if (text) { setToast({ text, bad: true, at: Date.now() }); setLoginOpen(true); } };
+    window.addEventListener('naflaasimon:auth-error', on); on();
+    return () => window.removeEventListener('naflaasimon:auth-error', on);
+  }, []);
   useEffect(() => api.auth.onChange((u) => {
     setUser(u);
     if (!u) return;

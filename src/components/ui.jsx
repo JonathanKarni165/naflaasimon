@@ -1041,13 +1041,20 @@ async function sha256Hex(text) {
 // button, so it is set up once and every button listens. The nonce: Google puts its hash in the token, Supabase checks the raw value.
 let gisReady = null;
 const gisListeners = new Set();
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const gisRedirect = (api) => !!(api.auth.google?.loginUri && isIOS());
 function setupGis(api) {
   if (!gisReady) {
     gisReady = (async () => {
       const google = await loadGis();
       const raw = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      // iPhone/iPad: Google's pop-up there often ends on a blank white page and never returns. So the sign-in opens in
+      // the same tab and comes back through supabase/functions/google-login; the nonce waits in this tab's sessionStorage.
+      const redirect = gisRedirect(api);
+      if (redirect) { try { sessionStorage.setItem(api.auth.google.nonceKey, raw); } catch { /* private mode */ } }
       google.accounts.id.initialize({
-        client_id: api.auth.google.clientId, nonce: await sha256Hex(raw), ux_mode: 'popup', context: 'signin', itp_support: true, use_fedcm_for_button: true,
+        client_id: api.auth.google.clientId, nonce: await sha256Hex(raw), context: 'signin', itp_support: true,
+        ...(redirect ? { ux_mode: 'redirect', login_uri: api.auth.google.loginUri } : { ux_mode: 'popup', use_fedcm_for_button: true }),
         callback: async ({ credential }) => {
           gisListeners.forEach((l) => l.busy(true));
           try { await api.auth.signInWithGoogleIdToken(credential, raw); gisReady = null; } catch (e) { gisListeners.forEach((l) => l.error(e.message)); }
@@ -1072,6 +1079,9 @@ export function GoogleButton({ api, onError }) {
     let live = true;
     const l = { busy: (v) => live && setBusy(v), error: (m) => live && errRef.current?.(m) };
     gisListeners.add(l);
+    // Redirect mode leaves the page when the button is pressed: remember where to come back to.
+    const away = () => { try { sessionStorage.setItem('naflaasimon-oauth-return', window.location.pathname); } catch { /* private mode */ } };
+    if (gisRedirect(api)) window.addEventListener('pagehide', away);
     let ro = null;
     setupGis(api).then((google) => {
       if (!live || !box.current) return;
@@ -1085,7 +1095,7 @@ export function GoogleButton({ api, onError }) {
       };
       ro = new ResizeObserver(draw); ro.observe(box.current); draw();
     }, () => { /* the site's own button below keeps working */ });
-    return () => { live = false; ro?.disconnect(); gisListeners.delete(l); };
+    return () => { live = false; ro?.disconnect(); gisListeners.delete(l); window.removeEventListener('pagehide', away); };
   }, [canGis]); // eslint-disable-line react-hooks/exhaustive-deps
   const redirect = async () => { rememberReturn(); try { await api.auth.signInWithGoogle(); } catch (e) { onError?.(e.message); } };
   return (

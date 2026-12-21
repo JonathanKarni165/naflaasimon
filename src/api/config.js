@@ -8,4 +8,6 @@ export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publis
 // not the Supabase address. The client must list the site's address under "Authorized JavaScript origins" in Google Cloud;
 // on other addresses (local preview, the old github.io address) the site falls back to the redirect sign-in.
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '557522235345-4j5uok6s0bofqh2gcskpvstjtle8mm7c.apps.googleusercontent.com';
+// iPhone/iPad sign in through a full-page trip to Google that comes back here (supabase/functions/google-login).
+export const GOOGLE_LOGIN_URI = `${SUPABASE_URL}/functions/v1/google-login`;
 export const GOOGLE_BUTTON_HOSTS = ['nafalhaasimon.co.il', 'www.nafalhaasimon.co.il'];
