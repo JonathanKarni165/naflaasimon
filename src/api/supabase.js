@@ -66,7 +66,7 @@ async function finishGoogleRedirect() {
   try { nonce = sessionStorage.getItem(GIS_NONCE_KEY); sessionStorage.removeItem(GIS_NONCE_KEY); } catch { /* private mode */ }
   if (!token || !nonce) { authFail('הכניסה עם Google לא הושלמה. נסו שוב, ואם זה חוזר אפשר להיכנס עם מייל וסיסמה.'); return; }
   const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
-  if (error) authFail('הכניסה עם Google נכשלה: ' + authError(error));
+  if (error) authFail('הכניסה עם Google לא הצליחה. נסו שוב בעוד רגע, ואם זה חוזר אפשר להיכנס עם מייל וסיסמה.');
 }
 const ready = finishGoogleRedirect().catch(() => authFail('הכניסה עם Google נכשלה. נסו שוב.'))
   .then(() => sb.auth.getSession()).then(({ data }) => refreshUser(data.session));
