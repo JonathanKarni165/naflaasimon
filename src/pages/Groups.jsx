@@ -57,7 +57,7 @@ export function Groups({ initialKind = 'any' }) {
     && (!subject || g.subject === subject) && (mode === 'any' || g.mode === mode) && (kind === 'any' || (kind === 'marathon') === isMarathon(g))).length : 0), [groups, onlyOpen, subject, mode, kind]);
 
   return (
-    <main className="wrap page-pad">
+    <main id="main" tabIndex={-1} className="wrap page-pad">
       <div className="page-head">
         <h1>קבוצות למידה ומרתונים{subject ? ` ב${subject}` : ''}{topic ? `, ${topic}` : ''}</h1>
         <p className="muted-text">מורים מעלים קבוצה עם מטרה, תאריך ומחיר לתלמיד. שומרים מקום בלחיצה ושואלים את המורה ישירות.</p>
@@ -84,6 +84,7 @@ export function Groups({ initialKind = 'any' }) {
           <Seg label="g-mode" value={mode} onChange={setMode} options={[['any', 'לא משנה'], ['online', 'אונליין'], ['frontal', 'פרונטלי']]} />
           <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> רק עם מקום פנוי</label>
         </div>
+        <p className="sr-only" role="status">{groups && !busy ? `נמצאו ${list.length} ${list.length === 1 ? 'קבוצה' : 'קבוצות'}` : ''}</p>
         {groups && !busy ? <p className="muted-text gf-count"><bdi>{list.length}</bdi> {list.length === 1 ? 'קבוצה' : 'קבוצות'}{onlyOpen && hiddenFull ? ` (${hiddenFull === 1 ? 'מוסתרת קבוצה מלאה אחת' : `מוסתרות ${hiddenFull} קבוצות מלאות`})` : ''}</p> : null}
       </div>
       {!groups ? <Loading /> : (
@@ -175,8 +176,8 @@ export function Group({ id }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (pausing || (loading && !group)) return <main className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
-  if (!group) return <main className="wrap page-pad"><Empty title="הקבוצה לא נמצאה"><a className="btn btn-brand" href={to('groups')}>לכל הקבוצות</a></Empty></main>;
+  if (pausing || (loading && !group)) return <main id="main" tabIndex={-1} className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
+  if (!group) return <main id="main" tabIndex={-1} className="wrap page-pad"><Empty title="הקבוצה לא נמצאה"><a className="btn btn-brand" href={to('groups')}>לכל הקבוצות</a></Empty></main>;
 
   const t = group.tutor;
   const mine = (seats || []).find((s) => s.groupId === id);
@@ -214,7 +215,7 @@ export function Group({ id }) {
   };
 
   return (
-    <main className="wrap page-pad">
+    <main id="main" tabIndex={-1} className="wrap page-pad">
       <a className="back" href={to('groups')}>→ לכל הקבוצות</a>
       <div className="profile">
         <div className="profile-main">
@@ -225,7 +226,7 @@ export function Group({ id }) {
             <p className="p-headline">{group.subject}{group.level && group.level !== group.subject ? ` · ${group.level}` : ''}</p>
           </header>
           {t ? (
-            <a className="g-tutor" href={to(`tutor-${t.id}`)} aria-label={`המורה ${t.name}, לפרופיל המלא`}>
+            <a className="g-tutor" href={to(`tutor-${t.id}`)}>
               <Avatar tutor={t} className="g-tutor-photo" size={112} />
               <span className="g-tutor-info">
                 <small>המורה בקבוצה</small>

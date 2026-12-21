@@ -87,7 +87,7 @@ export default function Search() {
   const activeCount = [f.minPrice || f.maxPrice, f.maxKm, f.q, f.place].filter(Boolean).length;
 
   return (
-    <main className="wrap page-pad">
+    <main id="main" tabIndex={-1} className="wrap page-pad">
       <div className="page-head">
         <h1>מורים פרטיים{f.subject ? ` ל${f.subject}` : ''}{f.topic ? `, ${f.topic}` : ''}</h1>
         <div className="topic-search">
@@ -187,6 +187,8 @@ export default function Search() {
             </div>
           ) : null}
 
+          <h2 className="sr-only">תוצאות החיפוש</h2>
+          <p className="sr-only" role="status">{results ? (results.length ? `נמצאו ${results.length} מורים` : 'לא נמצאו מורים') : ''}</p>
           {!results ? <SkeletonRows /> : (
           <Pending busy={busy}>
           {results.length === 0 ? (

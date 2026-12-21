@@ -58,7 +58,7 @@ export default function Home() {
   const track = (subject, topic) => { setFilters((f) => ({ ...f, subject, topic, sort: 'best' })); go('search'); };
 
   return (
-    <main id="top">
+    <main id="main" tabIndex={-1} className="home-main">
       <div className="hero hero-video">
         <HeroPhoto />
         <div className="hero-shade" aria-hidden="true" />
