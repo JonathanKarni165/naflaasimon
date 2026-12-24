@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cityByName } from '../data/constants.js';
 import { coursesFromLegacy } from '../data/topics.js';
 
-import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_CLIENT_ID, GOOGLE_BUTTON_HOSTS } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_CLIENT_ID, GOOGLE_BUTTON_HOSTS, GOOGLE_LOGIN_URI } from './config.js';
 
 // PKCE: the sign-in result comes back as ?code=... in the query string. The default (implicit) flow appends
 // #access_token=... to the address, which collides with this site's #hash routes and silently drops the login.
@@ -51,7 +51,25 @@ async function refreshUser(session) {
   user = next;
   listeners.forEach((cb) => cb(user));
 }
-const ready = sb.auth.getSession().then(({ data }) => refreshUser(data.session));
+// Back from Google on iPhone/iPad (see supabase/functions/google-login): the address ends in #gis=<token>. The token is
+// taken off the address at once, then exchanged for a session with the nonce this tab saved before leaving.
+// Any failure shows a message on the site (event 'naflaasimon:auth-error') instead of leaving the person stuck.
+export const GIS_NONCE_KEY = 'naflaasimon-gis-nonce';
+let authErr = null; // kept until the site is up to show it (it can fail before React has started)
+const authFail = (text) => { authErr = text; window.dispatchEvent(new Event('naflaasimon:auth-error')); };
+async function finishGoogleRedirect() {
+  const h = window.location.hash || '';
+  if (!h.startsWith('#gis')) return;
+  const token = new URLSearchParams(h.slice(1)).get('gis');
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  let nonce = null;
+  try { nonce = sessionStorage.getItem(GIS_NONCE_KEY); sessionStorage.removeItem(GIS_NONCE_KEY); } catch { /* private mode */ }
+  if (!token || !nonce) { authFail('הכניסה עם Google לא הושלמה. נסו שוב, ואם זה חוזר אפשר להיכנס עם מייל וסיסמה.'); return; }
+  const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+  if (error) authFail('הכניסה עם Google לא הצליחה. נסו שוב בעוד רגע, ואם זה חוזר אפשר להיכנס עם מייל וסיסמה.');
+}
+const ready = finishGoogleRedirect().catch(() => authFail('הכניסה עם Google נכשלה. נסו שוב.'))
+  .then(() => sb.auth.getSession()).then(({ data }) => refreshUser(data.session));
 // "שכחתי סיסמה": the link in the mail signs the person in with a recovery session. The site then asks for a new password
 // (NewPasswordDialog in components/ui.jsx); without this the person was just signed in and never chose a password.
 let recovering = false;
@@ -73,10 +91,12 @@ function authError(e) {
 
 export const auth = {
   current: () => user,
+  /** A sign-in failure to show once (see finishGoogleRedirect). */
+  takeError() { const t = authErr; authErr = null; return t; },
   ready,
   onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
   // Google's own button signs in on the page itself (no trip through the Supabase address); see GoogleButton in components/ui.jsx.
-  google: { clientId: GOOGLE_CLIENT_ID, hosts: GOOGLE_BUTTON_HOSTS },
+  google: { clientId: GOOGLE_CLIENT_ID, hosts: GOOGLE_BUTTON_HOSTS, loginUri: GOOGLE_LOGIN_URI, nonceKey: GIS_NONCE_KEY },
   async signInWithGoogleIdToken(token, nonce) {
     const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
     if (error) throw new Error(authError(error));
