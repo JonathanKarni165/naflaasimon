@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Rebuild every day too, so tutors and groups approved since the last push get their own page and a sitemap entry
+  # (without it Google gets a 404 for a new tutor's link until the next code change).
+  schedule:
+    - cron: '15 1 * * *'
 permissions:
   contents: read
   pages: write
