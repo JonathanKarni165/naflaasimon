@@ -2,7 +2,7 @@ import { to } from '../state.jsx';
 
 export default function About() {
   return (
-    <main className="wrap page-pad prose">
+    <main id="main" tabIndex={-1} className="wrap page-pad prose">
       <h1>אודות נפל האסימון</h1>
       <p>נפל האסימון הוא אתר שמחבר בין תלמידים, הורים וסטודנטים לבין מורים פרטיים, בעיקר למתמטיקה. החיפוש חינמי, ואין עמלה על שיעורים: שולחים למורה פנייה דרך האתר, והוא חוזר אליכם ישירות.</p>
       <h2>איך מדרגים מורים</h2>

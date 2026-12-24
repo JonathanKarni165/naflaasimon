@@ -37,7 +37,18 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap
 p { margin: 0; }
 a { color: inherit; }
 button, select, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+/* Accessibility (ת״י 5568 / WCAG 2.1 AA). The focus ring must stand out at least 3:1 from what is around it:
+   dark brown on the light and yellow parts of the site, gold where the background is dark. */
+.hero-video :focus-visible, .demo-strip :focus-visible, .toast :focus-visible, .pop-title :focus-visible, .on-dark:focus-visible, .on-dark :focus-visible { outline-color: var(--brass); }
+/* Focus that the site moves by itself (to the new page's heading, or to the content after "דילוג לתוכן") needs no ring. */
+[tabindex="-1"]:focus { outline: none; }
+.skip-link { position: absolute; z-index: 100; inset-inline-start: 12px; top: -100px; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+.skip-link:focus, .skip-link:focus-visible { top: calc(env(safe-area-inset-top, 0px) + 8px); outline: 3px solid var(--ink); outline-offset: 2px; }
+/* People who ask their system for less motion get no animations or sliding anywhere on the site. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 
 /* Header */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--hero); }

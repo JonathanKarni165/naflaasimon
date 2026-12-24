@@ -34,7 +34,7 @@ export default function Panel() {
   if (!user && route.name === 'panel-new') {
     // The tutor sign-up link (/join/ or /panel-new/): one account, then straight to the tutor form.
     return (
-      <main className="wrap page-pad">
+      <main id="main" tabIndex={-1} className="wrap page-pad">
         <div className="panel-gate">
           <Coin size={56} />
           <h1>הצטרפות כמורה</h1>
@@ -51,7 +51,7 @@ export default function Panel() {
   }
   if (!user) {
     return (
-      <main className="wrap page-pad">
+      <main id="main" tabIndex={-1} className="wrap page-pad">
         <div className="panel-gate">
           <Coin size={56} />
           <h1>פאנל מורה</h1>
@@ -104,9 +104,9 @@ function PanelTabs() {
   const tabs = TABS.filter(([k]) => AREAS[area].tabs.includes(k) && allowed(k));
   // On phones the tab row scrolls sideways: keep the open tab in view.
   useEffect(() => { document.querySelector('.tabs [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tab]);
-  if (loading && mine == null && !loaded) return <main className="wrap page-pad"><Loading /></main>;
+  if (loading && mine == null && !loaded) return <main id="main" tabIndex={-1} className="wrap page-pad"><Loading /></main>;
   return (
-    <main className="wrap page-pad">
+    <main id="main" tabIndex={-1} className="wrap page-pad">
       <div className="page-head"><h1>האזור האישי</h1><p className="muted-text">שלום {user.name}{user.isAdmin ? ' · ניהול האתר' : ''}</p></div>
       {areaKeys.length > 1 ? (
         <nav className="area-switch" aria-label="אזורים">
@@ -544,7 +544,10 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
       notify('יש כמה שדות לתקן, הם מסומנים באדום', true);
       // Bring the first field to fix into view (e.g. "מקצועות" when nothing was chosen).
       const form = ev.currentTarget;
-      setTimeout(() => form.querySelector('.err, [aria-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      setTimeout(() => {
+        form.querySelector('.err, [aria-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        form.querySelector('[aria-invalid="true"]')?.focus({ preventScroll: true }); // keyboard and screen reader users land on it
+      }, 60);
       return;
     }
     // A new tutor who signed up with email + password confirms the address with a code first (Google is verified already).
@@ -599,7 +602,7 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
     e.target.value = '';
     setUploading(false);
   };
-  const Err = ({ k }) => (errors[k] ? <span className="err">{errors[k]}</span> : null);
+  const Err = ({ k }) => (errors[k] ? <span className="err" id={`tf-${k}-err`}>{errors[k]}</span> : null);
 
   return (
     <form className="form" onSubmit={submit} noValidate>
@@ -617,26 +620,26 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
           </div>
         </div>
         <div className="f2">
-          <div><label className="field-label" htmlFor="tf-name">שם מלא{req}</label><input id="tf-name" className="input" aria-required={strict} aria-invalid={!!errors.name} disabled={locked} value={t.name} onChange={(e) => set({ name: e.target.value })} /><Err k="name" />{locked ? <p className="hint">שם ותאריך לידה לא ניתנים לשינוי אחרי אישור. לתיקון פנו אלינו.</p> : null}</div>
-          <div><label className="field-label" htmlFor="tf-phone">טלפון (לא מוצג באתר, רק לצוות){req}</label><input id="tf-phone" className="input" type="tel" autoComplete="tel" placeholder="050-1234567" aria-required={strict} aria-invalid={!!errors.phone} dir="ltr" inputMode="tel" value={t.phone} onChange={(e) => set({ phone: e.target.value })} /><Err k="phone" /></div>
+          <div><label className="field-label" htmlFor="tf-name">שם מלא{req}</label><input id="tf-name" className="input" aria-required={strict} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'tf-name-err' : undefined} disabled={locked} value={t.name} onChange={(e) => set({ name: e.target.value })} /><Err k="name" />{locked ? <p className="hint">שם ותאריך לידה לא ניתנים לשינוי אחרי אישור. לתיקון פנו אלינו.</p> : null}</div>
+          <div><label className="field-label" htmlFor="tf-phone">טלפון (לא מוצג באתר, רק לצוות){req}</label><input id="tf-phone" className="input" type="tel" autoComplete="tel" placeholder="050-1234567" aria-required={strict} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'tf-phone-err' : undefined} dir="ltr" inputMode="tel" value={t.phone} onChange={(e) => set({ phone: e.target.value })} /><Err k="phone" /></div>
         </div>
         <div className="f2">
           <div><label className="field-label" htmlFor="tf-birth">תאריך לידה (לא מוצג באתר){req}</label><BirthDateInput id="tf-birth" disabled={locked} value={t.birthDate || ''} onChange={(v) => set({ birthDate: v })} /><Err k="birthDate" /></div>
-          <div><label className="field-label" htmlFor="tf-address">כתובת מגורים (לא מוצגת באתר){req}</label><input id="tf-address" className="input" aria-required={strict} aria-invalid={!!errors.address} autoComplete="street-address" placeholder="רחוב, מספר, עיר" value={t.address || ''} onChange={(e) => set({ address: e.target.value })} /><Err k="address" /></div>
+          <div><label className="field-label" htmlFor="tf-address">כתובת מגורים (לא מוצגת באתר){req}</label><input id="tf-address" className="input" aria-required={strict} aria-invalid={!!errors.address} aria-describedby={errors.address ? 'tf-address-err' : undefined} autoComplete="street-address" placeholder="רחוב, מספר, עיר" value={t.address || ''} onChange={(e) => set({ address: e.target.value })} /><Err k="address" /></div>
         </div>
         <p className="hint">המייל שלכם הוא המייל של החשבון: <bdi>{user.email}</bdi>. כל הפרטים האלה נחוצים לאימות, ורק הצוות רואה אותם.</p>
         {locked ? <p className="hint">שינוי בתמונה, בשורה עליכם או בתיאור עובר בדיקה קצרה של הצוות לפני שהוא מופיע באתר. עד אז תלמידים רואים את הגרסה הקודמת.</p> : null}
         <label className="field-label" htmlFor="tf-headline">שורה אחת עליכם</label>
-        <input id="tf-headline" className="input" maxLength={80} placeholder="למשל: סטודנטית לתואר שני במתמטיקה" value={t.headline} onChange={(e) => set({ headline: e.target.value })} aria-invalid={!!errors.headline} /><Err k="headline" />
+        <input id="tf-headline" className="input" maxLength={80} placeholder="למשל: סטודנטית לתואר שני במתמטיקה" value={t.headline} onChange={(e) => set({ headline: e.target.value })} aria-invalid={!!errors.headline} aria-describedby={errors.headline ? 'tf-headline-err' : undefined} /><Err k="headline" />
         <label className="field-label" htmlFor="tf-edu">מוסד לימודים (לא חובה)</label>
-        <input id="tf-edu" className="input" maxLength={100} placeholder="למשל: האוניברסיטה העברית, תואר במתמטיקה" value={t.education || ''} onChange={(e) => set({ education: e.target.value })} aria-invalid={!!errors.education} /><Err k="education" />
+        <input id="tf-edu" className="input" maxLength={100} placeholder="למשל: האוניברסיטה העברית, תואר במתמטיקה" value={t.education || ''} onChange={(e) => set({ education: e.target.value })} aria-invalid={!!errors.education} aria-describedby={errors.education ? 'tf-education-err' : undefined} /><Err k="education" />
         <label className="field-label" htmlFor="tf-work">חברה שעבדתם בה (לא חובה)</label>
-        <input id="tf-work" className="input" maxLength={60} placeholder="למשל: Google, אינטל, רפאל" value={t.workplace || ''} onChange={(e) => set({ workplace: e.target.value })} aria-invalid={!!errors.workplace} /><Err k="workplace" />
+        <input id="tf-work" className="input" maxLength={60} placeholder="למשל: Google, אינטל, רפאל" value={t.workplace || ''} onChange={(e) => set({ workplace: e.target.value })} aria-invalid={!!errors.workplace} aria-describedby={errors.workplace ? 'tf-workplace-err' : undefined} /><Err k="workplace" />
         <p className="hint">מוסד הלימודים והחברה מופיעים כתגיות קטנות על הכרטיס שלכם.</p>
         <label className="field-label" htmlFor="tf-about">על השיעורים שלכם</label>
-        <textarea id="tf-about" className="input" rows={5} maxLength={1500} placeholder="איך אתם מלמדים, למי זה מתאים, הישגים של תלמידים…" value={t.about} onChange={(e) => set({ about: e.target.value })} aria-invalid={!!errors.about} /><Err k="about" />
+        <textarea id="tf-about" className="input" rows={5} maxLength={1500} placeholder="איך אתם מלמדים, למי זה מתאים, הישגים של תלמידים…" value={t.about} onChange={(e) => set({ about: e.target.value })} aria-invalid={!!errors.about} aria-describedby={errors.about ? 'tf-about-err' : undefined} /><Err k="about" />
         <div className="f2">
-          <div><label className="field-label" htmlFor="tf-exp">שנות ניסיון</label><input id="tf-exp" className="input" type="number" min="0" max="60" step="1" inputMode="numeric" value={t.experienceYears ?? ''} onChange={(e) => set({ experienceYears: e.target.value })} aria-invalid={!!errors.experienceYears} /><Err k="experienceYears" /></div>
+          <div><label className="field-label" htmlFor="tf-exp">שנות ניסיון</label><input id="tf-exp" className="input" type="number" min="0" max="60" step="1" inputMode="numeric" value={t.experienceYears ?? ''} onChange={(e) => set({ experienceYears: e.target.value })} aria-invalid={!!errors.experienceYears} aria-describedby={errors.experienceYears ? 'tf-experienceYears-err' : undefined} /><Err k="experienceYears" /></div>
           {user.isAdmin ? <label className="check big-check"><input type="checkbox" checked={!!t.verified} onChange={(e) => set({ verified: e.target.checked })} /> מורה מאומת (✓)</label> : <div />}
         </div>
       </fieldset>
@@ -655,21 +658,21 @@ export function TutorForm({ initial, onSaved, onCancel, forSelf }) {
             {t.teachesFrontal ? (
               <div className="f3">
                 <div><label className="field-label" htmlFor="tf-city">עיר{reqAlways}</label>
-                  <input id="tf-city" className="input" list="tf-cities" autoComplete="off" placeholder="התחילו להקליד, למשל קריית טבעון" value={t.city || ''} onChange={(e) => set({ city: e.target.value })} /><datalist id="tf-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist><Err k="city" />
+                  <input id="tf-city" className="input" aria-invalid={!!errors.city} aria-describedby={errors.city ? 'tf-city-err' : undefined} list="tf-cities" autoComplete="off" placeholder="התחילו להקליד, למשל קריית טבעון" value={t.city || ''} onChange={(e) => set({ city: e.target.value })} /><datalist id="tf-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist><Err k="city" />
                   <p className="hint">היישוב לא ברשימה? כתבו את השם שלו.</p></div>
                 <div className="f-full"><span className="field-label" id="tf-place-l">איפה מתקיים השיעור?{reqAlways}</span>
                   <div className="seg seg-3" role="group" aria-labelledby="tf-place-l">
                     {[['tutor', 'אצלי בבית'], ['student', 'בבית התלמיד'], ['both', 'שניהם']].map(([k, l]) => <button key={k} type="button" aria-pressed={t.lessonPlace === k} onClick={() => set({ lessonPlace: k })}>{l}</button>)}
                   </div><Err k="lessonPlace" /></div>
                 <div><label className="field-label" htmlFor="tf-area">שכונה או אזור (לא חובה)</label><input id="tf-area" className="input" placeholder="למשל: ליד הבורסה" value={t.area} onChange={(e) => set({ area: e.target.value })} /></div>
-                <div><label className="field-label" htmlFor="tf-pf">מחיר לשעה, פרונטלי (₪){reqAlways}</label><input id="tf-pf" className="input" type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceFrontal ?? ''} onChange={(e) => set({ priceFrontal: e.target.value })} /><Err k="priceFrontal" /></div>
+                <div><label className="field-label" htmlFor="tf-pf">מחיר לשעה, פרונטלי (₪){reqAlways}</label><input id="tf-pf" className="input" aria-invalid={!!errors.priceFrontal} aria-describedby={errors.priceFrontal ? 'tf-priceFrontal-err' : undefined} type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceFrontal ?? ''} onChange={(e) => set({ priceFrontal: e.target.value })} /><Err k="priceFrontal" /></div>
               </div>
             ) : null}
           </div>
           <div className={'mode-row' + (t.teachesOnline ? ' on' : '')}>
             <label className="check"><input type="checkbox" checked={t.teachesOnline} onChange={(e) => set({ teachesOnline: e.target.checked })} /> שיעורים אונליין</label>
             {t.teachesOnline ? (
-              <div className="f3"><div><label className="field-label" htmlFor="tf-po">מחיר לשעה, אונליין (₪){reqAlways}</label><input id="tf-po" className="input" type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceOnline ?? ''} onChange={(e) => set({ priceOnline: e.target.value })} /><Err k="priceOnline" /></div></div>
+              <div className="f3"><div><label className="field-label" htmlFor="tf-po">מחיר לשעה, אונליין (₪){reqAlways}</label><input id="tf-po" className="input" aria-invalid={!!errors.priceOnline} aria-describedby={errors.priceOnline ? 'tf-priceOnline-err' : undefined} type="number" min={PRICE_MIN} max={PRICE_MAX} inputMode="numeric" value={t.priceOnline ?? ''} onChange={(e) => set({ priceOnline: e.target.value })} /><Err k="priceOnline" /></div></div>
             ) : null}
           </div>
           <Err k="mode" />
@@ -819,7 +822,12 @@ function GroupForm({ initial, tutors, onSaved, onCancel }) {
     if (!(Number(g.maxSeats) >= 1)) e.maxSeats = 'לפחות מקום אחד';
     if (g.mode === 'frontal' && !g.city) e.city = 'בחרו עיר';
     setErrors(e);
-    if (Object.keys(e).length) { notify('יש כמה שדות לתקן', true); return; }
+    if (Object.keys(e).length) {
+      notify('יש כמה שדות לתקן', true);
+      const form = ev.currentTarget;
+      setTimeout(() => form.querySelector('[aria-invalid="true"]')?.focus(), 0);
+      return;
+    }
     setBusy(true);
     try {
       const { tutor, seatsTaken, pendingCount, ...clean } = g; void tutor; void seatsTaken; void pendingCount;
@@ -827,7 +835,8 @@ function GroupForm({ initial, tutors, onSaved, onCancel }) {
     } catch (err) { notify(err.message, true); }
     setBusy(false);
   };
-  const Err = ({ k }) => (errors[k] ? <span className="err">{errors[k]}</span> : null);
+  const Err = ({ k }) => (errors[k] ? <span className="err" id={`gf-${k}-err`}>{errors[k]}</span> : null);
+  const errOf = (k) => ({ 'aria-invalid': !!errors[k], 'aria-describedby': errors[k] ? `gf-${k}-err` : undefined });
 
   return (
     <form className="form" onSubmit={submit} noValidate>
@@ -835,10 +844,10 @@ function GroupForm({ initial, tutors, onSaved, onCancel }) {
         <legend>{initial ? 'עריכת קבוצה' : 'קבוצה חדשה'}</legend>
         {tutors.length > 1 ? (
           <><label className="field-label" htmlFor="gf-tutor">מורה</label>
-            <select id="gf-tutor" className="select" value={g.tutorId} onChange={(e) => set({ tutorId: e.target.value })}><option value="">בחרו מורה</option>{tutors.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select><Err k="tutorId" /></>
+            <select id="gf-tutor" className="select" {...errOf('tutorId')} value={g.tutorId} onChange={(e) => set({ tutorId: e.target.value })}><option value="">בחרו מורה</option>{tutors.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select><Err k="tutorId" /></>
         ) : null}
         <label className="field-label" htmlFor="gf-title">מטרת הקבוצה</label>
-        <input id="gf-title" className="input" placeholder="למשל: מרתון לבגרות 472" value={g.title} onChange={(e) => set({ title: e.target.value })} />
+        <input id="gf-title" className="input" {...errOf('title')} placeholder="למשל: מרתון לבגרות 472" value={g.title} onChange={(e) => set({ title: e.target.value })} />
         <Err k="title" />
         <div className="f2">
           <div><label className="field-label" htmlFor="gf-subject">מקצוע</label><select id="gf-subject" className="select" value={g.subject} onChange={(e) => set({ subject: e.target.value, level: '' })}>{[...SUBJECTS, 'פסיכומטרי'].map((s) => <option key={s}>{s}</option>)}</select></div>
@@ -853,15 +862,15 @@ function GroupForm({ initial, tutors, onSaved, onCancel }) {
       <fieldset>
         <legend>מתי ואיפה</legend>
         <div className="f3">
-          <div><label className="field-label" htmlFor="gf-date">תאריך (מפגש ראשון)</label><input id="gf-date" className="input" type="date" value={g.startDate} onChange={(e) => set({ startDate: e.target.value })} /><Err k="startDate" /></div>
-          <div><label className="field-label" htmlFor="gf-time">שעות או ימים</label><input id="gf-time" className="input" placeholder="למשל: 09:00–15:00 או ימי ג׳ 18:00" value={g.time} onChange={(e) => set({ time: e.target.value })} /><Err k="time" />{Number(g.sessions) > 1 && g.startDate ? <p className="hint">המפגש הראשון ביום {WEEK_DAY_NAMES[new Date(g.startDate + 'T12:00:00').getDay()]}, אז כתבו למשל ״ימי {WEEK_DAYS[new Date(g.startDate + 'T12:00:00').getDay()]} 18:00״.</p> : null}</div>
+          <div><label className="field-label" htmlFor="gf-date">תאריך (מפגש ראשון)</label><input id="gf-date" className="input" {...errOf('startDate')} type="date" value={g.startDate} onChange={(e) => set({ startDate: e.target.value })} /><Err k="startDate" /></div>
+          <div><label className="field-label" htmlFor="gf-time">שעות או ימים</label><input id="gf-time" className="input" {...errOf('time')} placeholder="למשל: 09:00–15:00 או ימי ג׳ 18:00" value={g.time} onChange={(e) => set({ time: e.target.value })} /><Err k="time" />{Number(g.sessions) > 1 && g.startDate ? <p className="hint">המפגש הראשון ביום {WEEK_DAY_NAMES[new Date(g.startDate + 'T12:00:00').getDay()]}, אז כתבו למשל ״ימי {WEEK_DAYS[new Date(g.startDate + 'T12:00:00').getDay()]} 18:00״.</p> : null}</div>
           <div><label className="field-label" htmlFor="gf-sess">מספר מפגשים</label><input id="gf-sess" className="input" type="number" min="1" max="100" value={g.sessions} onChange={(e) => set({ sessions: e.target.value })} /></div>
         </div>
         <span className="field-label" id="gf-mode">איך מתקיימת</span>
         <Seg label="gf-mode" value={g.mode} onChange={(mode) => set({ mode })} options={[['online', 'אונליין'], ['frontal', 'פרונטלית']]} />
         {g.mode === 'frontal' ? (
           <div className="f2">
-            <div><label className="field-label" htmlFor="gf-city">עיר</label><select id="gf-city" className="select" value={g.city} onChange={(e) => set({ city: e.target.value })}><option value="">בחרו עיר</option>{CITIES.map((c) => <option key={c.name}>{c.name}</option>)}</select><Err k="city" /></div>
+            <div><label className="field-label" htmlFor="gf-city">עיר</label><select id="gf-city" className="select" {...errOf('city')} value={g.city} onChange={(e) => set({ city: e.target.value })}><option value="">בחרו עיר</option>{CITIES.map((c) => <option key={c.name}>{c.name}</option>)}</select><Err k="city" /></div>
             <div><label className="field-label" htmlFor="gf-loc">כתובת או מקום</label><input id="gf-loc" className="input" placeholder="למשל: מתנ״ס בן גוריון" value={g.location} onChange={(e) => set({ location: e.target.value })} /></div>
           </div>
         ) : null}
@@ -869,8 +878,8 @@ function GroupForm({ initial, tutors, onSaved, onCancel }) {
       <fieldset>
         <legend>מחיר ומקומות</legend>
         <div className="f2">
-          <div><label className="field-label" htmlFor="gf-price">מחיר לתלמיד{Number(g.sessions) > 1 ? ' לכל מפגש' : ''} (₪)</label><input id="gf-price" className="input" type="number" min="0" inputMode="numeric" value={g.pricePerPerson} onChange={(e) => set({ pricePerPerson: e.target.value })} /><Err k="pricePerPerson" /></div>
-          <div><label className="field-label" htmlFor="gf-seats">מספר מקומות</label><input id="gf-seats" className="input" type="number" min="1" max="200" value={g.maxSeats} onChange={(e) => set({ maxSeats: e.target.value })} /><Err k="maxSeats" /></div>
+          <div><label className="field-label" htmlFor="gf-price">מחיר לתלמיד{Number(g.sessions) > 1 ? ' לכל מפגש' : ''} (₪)</label><input id="gf-price" className="input" {...errOf('pricePerPerson')} type="number" min="0" inputMode="numeric" value={g.pricePerPerson} onChange={(e) => set({ pricePerPerson: e.target.value })} /><Err k="pricePerPerson" /></div>
+          <div><label className="field-label" htmlFor="gf-seats">מספר מקומות</label><input id="gf-seats" className="input" {...errOf('maxSeats')} type="number" min="1" max="200" value={g.maxSeats} onChange={(e) => set({ maxSeats: e.target.value })} /><Err k="maxSeats" /></div>
         </div>
       </fieldset>
       <fieldset>

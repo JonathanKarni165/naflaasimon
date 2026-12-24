@@ -24,7 +24,9 @@ export default function Auth({ mode }) {
   const [resent, setResent] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const typo = emailTypo(f.email);
-  const FieldErr = ({ k }) => (errs[k] ? <span className="err">{errs[k]}</span> : null);
+  const FieldErr = ({ k }) => (errs[k] ? <span className="err" id={`a-${k}-err`}>{errs[k]}</span> : null);
+  // Each field with a problem points to its message, so screen readers read the message on the field.
+  const errOf = (k) => ({ 'aria-invalid': !!errs[k], 'aria-describedby': errs[k] ? `a-${k}-err` : undefined });
   const resend = async () => {
     setResent('');
     try { await api.auth.resendConfirm(f.email.trim()); setResent('שלחנו שוב. בדקו את המייל (גם בספאם).'); } catch (x) { setResent(x.message); }
@@ -48,7 +50,11 @@ export default function Auth({ mode }) {
     if (signup && f.phone.trim() && !isPhone(f.phone)) x.phone = 'בדקו את מספר הטלפון: ' + PHONE_HINT;
     if (signup && !f.agree) x.agree = TERMS_ERROR;
     setErrs(x);
-    if (Object.keys(x).length) return;
+    if (Object.keys(x).length) {
+      const first = { name: 'a-name', email: 'a-email', password: 'a-pass', phone: 'a-phone', agree: 'a-terms' }[Object.keys(x)[0]];
+      setTimeout(() => document.getElementById(first)?.focus(), 0);
+      return;
+    }
     setBusy(true);
     try {
       if (signup) {
@@ -70,7 +76,7 @@ export default function Auth({ mode }) {
 
   if (sent) {
     return (
-      <main className="auth-page"><div className="auth-card">
+      <main id="main" tabIndex={-1} className="auth-page"><div className="auth-card">
         <Coin size={52} />
         <h1>בדקו את המייל</h1>
         <p className="muted-text">שלחנו קישור אישור אל <bdi>{f.email}</bdi>. לחצו עליו כדי להשלים את פתיחת החשבון. אם לא הגיע תוך דקה, בדקו בתיקיית הספאם.</p>
@@ -84,7 +90,7 @@ export default function Auth({ mode }) {
   }
 
   return (
-    <main className="auth-page"><div className="auth-card">
+    <main id="main" tabIndex={-1} className="auth-page"><div className="auth-card">
       <Coin size={52} />
       <h1>{signup ? 'פתיחת חשבון' : 'כניסה לחשבון'}</h1>
       <p className="muted-text">{signup ? 'חשבון מאפשר צ׳אט עם מורים, הצטרפות לקבוצות וקבלת עדכונים במייל. בחינם.' : 'ברוכים השבים.'}</p>
@@ -96,16 +102,16 @@ export default function Auth({ mode }) {
         {signup ? <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה. שאר השדות לא חובה, אבל מילוי שלהם יעזור לנו לתת לכם חוויה טובה יותר.</p> : null}
         {signup ? (<>
           <label className="field-label" htmlFor="a-name">שם מלא <span className="req" aria-hidden="true">*</span></label>
-          <input id="a-name" className="input" autoComplete="name" maxLength={60} value={f.name} onChange={set('name')} aria-invalid={!!errs.name} /><FieldErr k="name" />
+          <input id="a-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name} onChange={set('name')} {...errOf('name')} /><FieldErr k="name" />
         </>) : null}
         <label className="field-label" htmlFor="a-email">מייל{signup ? <span className="req" aria-hidden="true"> *</span> : null}</label>
-        <input id="a-email" className="input" type="email" dir="ltr" autoComplete="email" value={f.email} onChange={set('email')} aria-invalid={!!errs.email} /><FieldErr k="email" />
+        <input id="a-email" className="input" aria-required="true" type="email" dir="ltr" autoComplete="email" value={f.email} onChange={set('email')} {...errOf('email')} /><FieldErr k="email" />
         {typo ? <p className="hint">התכוונתם ל־<button type="button" className="link-btn" onClick={() => setF({ ...f, email: typo })}><bdi dir="ltr">{typo}</bdi></button>?</p> : null}
         <label className="field-label" htmlFor="a-pass">סיסמה{signup ? <><span className="req" aria-hidden="true"> *</span> <small className="muted-text">(לפחות 8 תווים, עם אות באנגלית ומספר)</small></> : null}</label>
-        <input id="a-pass" className="input" type="password" dir="ltr" autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} aria-invalid={!!errs.password} /><FieldErr k="password" />
+        <input id="a-pass" className="input" aria-required="true" type="password" dir="ltr" autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} {...errOf('password')} /><FieldErr k="password" />
         {signup ? (<>
           <label className="field-label" htmlFor="a-phone">טלפון</label>
-          <input id="a-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" value={f.phone} onChange={set('phone')} aria-invalid={!!errs.phone} /><FieldErr k="phone" />
+          <input id="a-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" value={f.phone} onChange={set('phone')} {...errOf('phone')} /><FieldErr k="phone" />
           <label className="field-label" htmlFor="a-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
           <BirthDateInput id="a-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
           <label className="field-label" htmlFor="a-area">אזור מגורים</label>

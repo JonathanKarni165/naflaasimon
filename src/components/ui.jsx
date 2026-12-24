@@ -783,6 +783,25 @@ export function InquiryBox({ tutor }) {
 /** Every chat opens in a window of its own that covers the site: photo and name on top, the conversation below. */
 export function ChatOverlay({ who, avatar, status, onClose, children, label }) {
   useBackToClose(true, onClose);
+  const win = useRef(null);
+  // Accessibility: like the site's other windows, focus moves into the chat when it opens, Tab stays inside it,
+  // and when it closes focus goes back to the button that opened it.
+  useEffect(() => {
+    const opener = document.activeElement;
+    const el = win.current;
+    const t = setTimeout(() => (el?.querySelector('textarea, input:not([type="hidden"])') || el?.querySelector('button'))?.focus({ preventScroll: true }), 30);
+    const trap = (e) => {
+      if (e.key !== 'Tab' || !el) return;
+      const items = [...el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (!el.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', trap);
+    return () => { clearTimeout(t); document.removeEventListener('keydown', trap); if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true }); };
+  }, []);
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', esc);
@@ -791,7 +810,7 @@ export function ChatOverlay({ who, avatar, status, onClose, children, label }) {
   }, [onClose]);
   return (
     <div className="chat-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section className="chat-win" role="dialog" aria-modal="true" aria-label={label || `שיחה עם ${who}`}>
+      <section ref={win} className="chat-win" role="dialog" aria-modal="true" aria-label={label || `שיחה עם ${who}`}>
         <header className="chat-win-head">
           <Avatar tutor={avatar || { name: who }} className="chat-win-av" size={56} />
           <div className="chat-win-who"><b>{who}</b>{status ? <StatusTag status={status} /> : null}</div>
@@ -849,6 +868,7 @@ export function TopicPicker({ id, value, onPick, onFree, placeholder = 'מקצו
   return (
     <div className="combo topic-combo" ref={ref}>
       <input id={id} className="input combo-input" role="combobox" aria-expanded={open && opts.length > 0} aria-controls={id + '-list'} aria-autocomplete="list"
+        aria-activedescendant={open && opts.length && active >= 0 ? `${id}-opt-${active}` : undefined}
         autoComplete="off" enterKeyHint="search" placeholder={value && !text ? value : placeholder} value={text} autoFocus={autoFocus}
         onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1); }}
         // Tapping a chosen value empties the field so you can type right away; leaving without a pick brings it back.
@@ -856,14 +876,14 @@ export function TopicPicker({ id, value, onPick, onFree, placeholder = 'מקצו
         onClick={() => setOpen(true)} onKeyDown={key} />
       {text ? <button type="button" className="combo-btn" aria-label="ניקוי" onClick={() => { setText(''); if (value) onPick(null); }}>×</button> : null}
       {open && opts.length ? (
-        <ul className="combo-list" id={id + '-list'} role="listbox">
+        <ul className="combo-list" id={id + '-list'} role="listbox" tabIndex={-1}>
           {opts.map((o, i) => (
-            <li key={o.key} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
+            <li key={o.key} id={`${id}-opt-${i}`} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
               onMouseDown={(e) => { e.preventDefault(); pick(o); }}><Hl text={o.label} q={text} /></li>
           ))}
         </ul>
       ) : open && free ? (
-        <ul className="combo-list" id={id + '-list'} role="listbox">
+        <ul className="combo-list" id={id + '-list'} role="listbox" tabIndex={-1}>
           <li role="option" aria-selected="true" className="on" onMouseDown={(e) => { e.preventDefault(); runFree(); }}>
             אין מקצוע או קורס בשם הזה. לחפש "<bdi>{free}</bdi>" בשמות המורים ובפרופילים
           </li>
@@ -884,7 +904,7 @@ export function WeekGrid({ value = [], onChange, mode = 'view', allowed, label =
   return (
     <div className={'week-grid wg-' + mode} role="table" aria-label={label}>
       <div className="wg-row wg-head" role="row">
-        <span role="columnheader" />
+        <span role="columnheader"><span className="sr-only">שעה</span></span>
         {WEEK_DAYS.map((d, i) => <span key={d} role="columnheader" title={WEEK_DAY_NAMES[i]}>{d}</span>)}
       </div>
       {DAY_SLOTS.map((h) => (
@@ -992,6 +1012,7 @@ export function WherePicker({ id, value, onChange, placeholder = 'עיר או ש
   return (
     <div className="combo" ref={ref}>
       <input id={id} className="input combo-input" role="combobox" aria-expanded={open} aria-controls={id + '-list'} aria-autocomplete="list"
+        aria-activedescendant={open && active >= 0 && opts[active] ? `${id}-opt-${active}` : undefined}
         autoComplete="off" placeholder={placeholder} value={shown}
         onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1); }}
         onFocus={(e) => { setOpen(true); if (picked) e.target.select(); }} onClick={() => setOpen(true)} onKeyDown={key} />
@@ -999,9 +1020,9 @@ export function WherePicker({ id, value, onChange, placeholder = 'עיר או ש
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && opts.length ? (
-        <ul className="combo-list" id={id + '-list'} role="listbox">
+        <ul className="combo-list" id={id + '-list'} role="listbox" tabIndex={-1}>
           {opts.map(([v, l], i) => (
-            <li key={l} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
+            <li key={l} id={`${id}-opt-${i}`} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
               onMouseDown={(e) => { e.preventDefault(); pick(v); }}>{l}</li>
           ))}
         </ul>
@@ -1462,9 +1483,9 @@ export function Header() {
     <>
       <header className="top">
         <div className="wrap">
-          <a className="logo" href={to('')} onClick={(e) => { e.preventDefault(); go(''); }} aria-label="נפל האסימון, דף הבית">
+          <a className="logo" href={to('')} onClick={(e) => { e.preventDefault(); go(''); }}>
             <Coin />
-            <span className="logo-text"><b>נפל האסימון</b><small>מורים פרטיים למתמטיקה ועוד</small></span>
+            <span className="logo-text"><b>נפל האסימון</b><small>מורים פרטיים למתמטיקה ועוד</small><span className="sr-only">, לדף הבית</span></span>
           </a>
           <nav className="links" aria-label="ראשי">
             <a href={to('search')} aria-current={cur('search')}>חיפוש מורים</a>

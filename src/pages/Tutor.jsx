@@ -16,14 +16,14 @@ export default function Tutor({ id }) {
   const weighted = useMemo(() => (tutor && tutors ? bayesScore(tutor.ratingAvg, tutor.ratingCount, globalMean(tutors)) : null), [tutor, tutors]);
 
   // A full screen of room while the first load runs, so the footer does not jump up and down on a direct visit (CLS).
-  if (pausing || (loading && !tutor)) return <main className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
-  if (!tutor) return <main className="wrap page-pad"><Empty title="המורה לא נמצא"><a className="btn btn-brand" href={to('search')}>חזרה לחיפוש</a></Empty></main>;
+  if (pausing || (loading && !tutor)) return <main id="main" tabIndex={-1} className="wrap page-pad" style={{ minHeight: '100vh' }}><Loading /></main>;
+  if (!tutor) return <main id="main" tabIndex={-1} className="wrap page-pad"><Empty title="המורה לא נמצא"><a className="btn btn-brand" href={to('search')}>חזרה לחיפוש</a></Empty></main>;
 
   const isOwner = user && (user.id === tutor.ownerId || user.isAdmin);
   const after = () => { refreshReviews(); reload(); };
 
   return (
-    <main className="wrap page-pad">
+    <main id="main" tabIndex={-1} className="wrap page-pad">
       <a className="back" href={to('search')}>→ חזרה לתוצאות</a>
       {isOwner && tutor.approval !== 'approved' ? <p className="note approval-note owner-preview" role="status"><b>{tutor.approval === 'rejected' ? 'הפרופיל לא אושר.' : 'הפרופיל ממתין לאישור.'}</b> רק אתם רואים את הדף הזה. הוא יופיע לתלמידים אחרי שהצוות יאשר אותו.</p> : null}
       {isOwner && tutor.approval === 'approved' && tutor.pending ? <p className="note approval-note owner-preview" role="status"><b>יש לכם שינויים שממתינים לבדיקה.</b> כאן מוצגת הגרסה שתלמידים רואים עכשיו.</p> : null}

@@ -1,4 +1,4 @@
-import { Component, useEffect, lazy, Suspense } from 'react';
+import { Component, useEffect, useRef, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProvider, useApp } from './state.jsx';
 import { Header, OfflineBar, BottomNav, Footer, LoginModal, GuestDialog, ProfileSetup, NewPasswordDialog, Toast, CoinTransition, Loading } from './components/ui.jsx';
@@ -39,7 +39,7 @@ class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main className="wrap page-pad crash" role="alert" style={{ minHeight: '60vh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center' }}>
+      <main id="main" tabIndex={-1} className="wrap page-pad crash" role="alert" style={{ minHeight: '60vh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center' }}>
         <h1>משהו השתבש בטעינת העמוד</h1>
         <p className="muted-text">לרוב טעינה מחדש של הדף מסדרת את זה (למשל אם עלתה גרסה חדשה של האתר בזמן שהדף היה פתוח).</p>
         <div><button type="button" className="btn btn-brand" onClick={() => window.location.reload()}>טעינה מחדש</button></div>
@@ -98,7 +98,7 @@ function Router() {
     case 'login': return <Auth mode="login" />;
     case 'signup': return <Auth mode="signup" />;
     default:
-      if (route.name.startsWith('panel') || route.name === 'chat') return <Suspense fallback={<main className="wrap page-pad" style={{ minHeight: '70vh' }}><Loading /></main>}><Panel /></Suspense>;
+      if (route.name.startsWith('panel') || route.name === 'chat') return <Suspense fallback={<main id="main" tabIndex={-1} className="wrap page-pad" style={{ minHeight: '70vh' }}><Loading /></main>}><Panel /></Suspense>;
       if (route.name !== 'home') return <NotFound />;
       return <Home />;
   }
@@ -110,9 +110,46 @@ function RouterGuard() {
   return <ErrorBoundary resetKey={route.name + (route.id || '')}><Router /></ErrorBoundary>;
 }
 
+/** First Tab on every page: a link that jumps past the top bar straight to the page's content. */
+function SkipLink() {
+  const skip = (e) => {
+    e.preventDefault();
+    document.querySelector('main')?.focus();
+  };
+  return <nav aria-label="דילוג"><a className="skip-link" href="#main" onClick={skip}>דילוג לתוכן העמוד</a></nav>;
+}
+
+/**
+ * The site changes pages without a reload, so screen readers would not hear that a new page opened and keyboard users
+ * would stay on the link they pressed. After each page change, focus moves to the new page's main heading.
+ */
+function useFocusOnPageChange() {
+  const { route } = useApp();
+  const first = useRef(true);
+  const key = route.name + (route.id || '');
+  useEffect(() => {
+    if (first.current) { first.current = false; return undefined; }
+    let tries = 0;
+    let timer;
+    const place = () => {
+      const main = document.querySelector('main');
+      const target = main?.querySelector('h1') || main;
+      // The page may still be loading (spinner): wait a little for its heading.
+      if ((!target || (target === main && tries < 10)) && tries++ < 10) { timer = setTimeout(place, 150); return; }
+      if (!target || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    };
+    timer = setTimeout(place, 60);
+    return () => clearTimeout(timer);
+  }, [key]);
+}
+
 function App() {
+  useFocusOnPageChange();
   return (
     <div className="page" lang="he" dir="rtl">
+      <SkipLink />
       <Header />
       <OfflineBar />
       <RouterGuard />
