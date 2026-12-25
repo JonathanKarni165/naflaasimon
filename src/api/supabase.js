@@ -23,9 +23,14 @@ async function loadProfile(session) {
   if (!session?.user) return null;
   const u = session.user;
   const cols = 'name, is_admin, avatar, phone, birth_date, area, profile_done, whatsapp_optin';
-  let { data, error } = await sb.from('profiles').select(cols).eq('id', u.id).maybeSingle();
-  // Before supabase/accounts.sql (or contact.sql) has run some columns don't exist yet.
-  if (error) ({ data } = await sb.from('profiles').select('name, is_admin, avatar').eq('id', u.id).maybeSingle());
+  // A slow or dropped connection right after signing in used to count as "account already set up", so the welcome window
+  // sometimes never showed. Now the read is tried again, and until it works profileDone stays unknown (null).
+  let data = null;
+  for (const wait of [0, 400, 1200]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    ({ data } = await sb.from('profiles').select(cols).eq('id', u.id).maybeSingle());
+    if (data) break;
+  }
   // The site mailbox is an admin even before its profile row says so (see is_admin() in accounts.sql).
   const { data: adminFlag } = await sb.rpc('is_admin');
   return {
@@ -33,7 +38,10 @@ async function loadProfile(session) {
     name: data?.name || u.user_metadata?.full_name || u.email,
     avatar: data?.avatar || u.user_metadata?.avatar_url || null,
     birthDate: data?.birth_date || '', area: data?.area || '',
-    profileDone: data ? data.profile_done !== false : true,
+    profileDone: data ? data.profile_done !== false : null, // null: not known yet, see refreshUser
+    // A name the person (or Google) gave, not one made from the address; and terms already agreed to on the sign-up form.
+    nameGiven: !!(u.user_metadata?.full_name || u.user_metadata?.name),
+    termsAccepted: !!u.user_metadata?.terms_accepted,
     whatsappOptin: !!data?.whatsapp_optin,
     isAdmin: !!(data?.is_admin || adminFlag),
   };
@@ -50,6 +58,8 @@ async function refreshUser(session) {
   if (next && user && next.id === user.id && user.profileDone) next.profileDone = true;
   user = next;
   listeners.forEach((cb) => cb(user));
+  // Still unknown: keep trying quietly, so the welcome window shows as soon as the connection is back.
+  if (next && next.profileDone === null) setTimeout(() => { if (seq === loadSeq) refreshUser(session); }, 3000);
 }
 const ready = sb.auth.getSession().then(({ data }) => refreshUser(data.session));
 // "שכחתי סיסמה": the link in the mail signs the person in with a recovery session. The site then asks for a new password
@@ -89,9 +99,10 @@ export const auth = {
     if (error) throw error;
   },
   /** Sign-up with email + password. Supabase mails a confirmation link; the account works once it is clicked. */
-  async signUpEmail({ email, password, name, phone, birthDate, area }) {
+  async signUpEmail({ email, password, name }) {
     const emailRedirectTo = window.location.origin + import.meta.env.BASE_URL;
-    const data = { full_name: name || '', signup_form: 'true', terms_accepted: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(phone ? { phone: cleanPhone(phone) } : {}), ...(birthDate ? { birth_date: birthDate } : {}), ...(area ? { area } : {}) };
+    // Without signup_form the database leaves profile_done false, so every new account, Google or mail, gets the same welcome window.
+    const data = { full_name: name || '', terms_accepted: TERMS_VERSION, terms_accepted_at: new Date().toISOString() };
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo, data } });
     if (error) throw new Error(authError(error));
     return { needsConfirm: !res.session };

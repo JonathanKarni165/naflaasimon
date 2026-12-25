@@ -616,7 +616,7 @@ export function InquiryBox({ tutor }) {
 
   const openForm = () => { setF(blank()); setEditDetails(!user?.name); setStep(0); setSent(false); setOpen(true); };
   // Back from signing in (and from the welcome window of a new account): open the form they asked for.
-  const ready = !!user && user.profileDone !== false;
+  const ready = !!user && (user.profileDone || api.mode === 'demo');
   useEffect(() => {
     if (!ready || pendingInquiry() !== tutor.id) return;
     setPendingInquiry(null);
@@ -1297,8 +1297,7 @@ export function ProfileSetup() {
   const [agree, setAgree] = useState(false);
   const [agreeErr, setAgreeErr] = useState('');
   const ref = useRef(null);
-  // Someone opening a tutor profile fills everything once in the tutor form ("פתיחת פרופיל מורה" collects the same
-  // details and more), so this basic welcome window stays away on that page. Anywhere else it still can't be skipped.
+  // Every new account gets this window once, on whatever page it lands (also "הצטרפות כמורה") and however it signed up.
   // Coming back from Google sign-in lands on the home page: continue to the page the sign-in started from
   // (e.g. "פתיחת פרופיל מורה"), so a new tutor reaches the tutor form instead of the basic window.
   useEffect(() => {
@@ -1314,11 +1313,12 @@ export function ProfileSetup() {
     if (tutorId) go(`tutor-${tutorId}`);
     else if (back && back !== 'home') go(back);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tutorSignup = route?.name === 'panel-new';
-  const show = !!user && api.mode !== 'demo' && user.profileDone === false && !tutorSignup;
+  const show = !!user && api.mode !== 'demo' && user.profileDone === false;
+  const emailName = (user?.email || '').split('@')[0];
+  const askTerms = !user?.termsAccepted; // the mail sign-up form asked already
   useEffect(() => {
     const d = ref.current; if (!d) return;
-    if (show && !d.open) { setF({ name: user.name || '', phone: user.phone || '', birthDate: '', area: user.area || '' }); d.showModal(); }
+    if (show && !d.open) { setF({ name: !user.nameGiven && user.name === emailName ? '' : user.name || '', phone: user.phone || '', birthDate: '', area: user.area || '' }); d.showModal(); }
     if (!show && d.open) d.close();
   }, [show, user]);
   // Changed your mind while signing up? Closing the window (×, "לא עכשיו", Esc or the phone's back button) signs you out
@@ -1328,30 +1328,33 @@ export function ProfileSetup() {
   const [armed, setArmed] = useState(false);
   useEffect(() => { if (!show) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 400); return () => clearTimeout(t); }, [show]);
   useBackToClose(show && armed, leave);
-  const emailName = (user?.email || '').split('@')[0];
-  const needAgree = () => { if (agree) return false; setAgreeErr(TERMS_ERROR); return true; };
+  // Chrome on Android lets a second "back" close a dialog without asking: while it is still needed, it opens again.
+  const showRef = useRef(show); showRef.current = show;
+  const reopen = () => setTimeout(() => { const d = ref.current; if (showRef.current && d && !d.open) d.showModal(); }, 0);
+  const needAgree = () => { if (agree || !askTerms) return false; setAgreeErr(TERMS_ERROR); return true; };
   const save = async (e) => {
     e.preventDefault();
     if (needAgree()) return;
     if (!f.name.trim()) { notify('כתבו שם', true); return; }
     if (f.name.trim().length < 2 || f.name.trim().length > 60) { notify('השם צריך להיות בין 2 ל־60 תווים', true); return; }
-    if (f.name.trim() === emailName) { notify('כתבו את השם שלכם, לא את המייל', true); return; }
     if (f.phone.trim() && !isPhone(f.phone)) { notify('בדקו את מספר הטלפון: ' + PHONE_HINT, true); return; }
     setBusy(true);
-    try { await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area }); notify('נשמר. ברוכים הבאים!'); api.auth.acceptTerms?.().catch(() => {}); } catch (err) { notify(err.message, true); }
+    try { await api.saveMyContact({ name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area }); notify('נשמר. ברוכים הבאים!'); if (askTerms) api.auth.acceptTerms?.().catch(() => {}); } catch (err) { notify(err.message, true); }
     setBusy(false);
   };
   return (
-    <dialog ref={ref} className="modal modal-wide setup-modal" onCancel={(e) => { e.preventDefault(); leave(); }}>
+    <dialog ref={ref} className="modal modal-wide setup-modal" onClose={reopen} onCancel={(e) => { e.preventDefault(); leave(); }}>
       {f && user ? (
         <form className="modal-body setup-form" onSubmit={save} noValidate>
           <button type="button" className="modal-x" onClick={leave} aria-label="ביטול ההרשמה ויציאה">×</button>
           <Coin size={44} />
           <h2>ברוכים הבאים</h2>
           <p className="muted-text">שם נדרש כדי שמורים ידעו מי פונה. הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
-          <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה. שאר השדות לא חובה, אבל מילוי שלהם יעזור לנו לתת לכם חוויה טובה יותר.</p>
           <label className="field-label" htmlFor="su-name">שם <span className="req" aria-hidden="true">*</span></label>
-          <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name === emailName ? '' : f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input id="su-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <p className="fine">המייל שלכם: <bdi>{user.email}</bdi></p>
+          <details className="setup-more">
+          <summary>טלפון ועוד פרטים (לא חובה)</summary>
           <label className="field-label" htmlFor="su-phone">טלפון</label>
           <input id="su-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
           <label className="field-label" htmlFor="su-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
@@ -1359,10 +1362,10 @@ export function ProfileSetup() {
           <label className="field-label" htmlFor="su-area">אזור מגורים</label>
           <input id="su-area" className="input" list="su-cities" autoComplete="off" placeholder="עיר או שכונה" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} />
           <datalist id="su-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-          <p className="fine">המייל שלכם: <bdi>{user.email}</bdi></p>
+          </details>
           {/* Terms and the save button stay in view at the bottom, also when the window has to scroll on a small screen. */}
           <div className="setup-foot">
-            <TermsCheck id="su-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setAgreeErr(''); }} error={agreeErr} />
+            {askTerms ? <TermsCheck id="su-terms" checked={agree} onChange={(v) => { setAgree(v); if (v) setAgreeErr(''); }} error={agreeErr} /> : null}
             <div className="form-actions"><button type="submit" className="btn btn-brand" disabled={busy}>{busy ? 'שומרים…' : 'שמירה והמשך'}</button></div>
             <button type="button" className="linkish small setup-leave" onClick={leave}>לא עכשיו, לצאת מהחשבון</button>
           </div>

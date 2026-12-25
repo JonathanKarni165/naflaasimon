@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp, go } from '../state.jsx';
-import { Coin, GoogleButton, SpamNote, rememberReturn, BirthDateInput, InAppNote, TermsCheck, TERMS_ERROR } from '../components/ui.jsx';
+import { Coin, GoogleButton, SpamNote, rememberReturn, InAppNote, TermsCheck, TERMS_ERROR } from '../components/ui.jsx';
 import { to } from '../state.jsx';
-import { CITIES } from '../data/constants.js';
-import { isEmail, isPhone, PHONE_HINT, emailTypo, passwordProblem } from '../lib/format.js';
+import { isEmail, emailTypo, passwordProblem } from '../lib/format.js';
 
 function leave() {
   let to = '';
@@ -19,7 +18,7 @@ const swap = (name) => go(name, '', { replace: true, state: history.state });
 export default function Auth({ mode }) {
   const { user, api, notify } = useApp();
   const signup = mode === 'signup';
-  const [f, setF] = useState({ name: '', email: '', password: '', phone: '', birthDate: '', area: '', agree: false });
+  const [f, setF] = useState({ name: '', email: '', password: '', agree: false });
   const [err, setErr] = useState('');
   const [errs, setErrs] = useState({}); // per field, all shown at once
   const [info, setInfo] = useState(''); // lasting notice in the form (e.g. after "שכחתי סיסמה")
@@ -53,18 +52,17 @@ export default function Auth({ mode }) {
     if (!isEmail(f.email.trim())) x.email = 'כתבו כתובת מייל תקינה, למשל \u2066name@gmail.com\u2069';
     if (signup && passwordProblem(f.password)) x.password = passwordProblem(f.password);
     if (!signup && !f.password) x.password = 'כתבו סיסמה';
-    if (signup && f.phone.trim() && !isPhone(f.phone)) x.phone = 'בדקו את מספר הטלפון: ' + PHONE_HINT;
     if (signup && !f.agree) x.agree = TERMS_ERROR;
     setErrs(x);
     if (Object.keys(x).length) {
-      const first = { name: 'a-name', email: 'a-email', password: 'a-pass', phone: 'a-phone', agree: 'a-terms' }[Object.keys(x)[0]];
+      const first = { name: 'a-name', email: 'a-email', password: 'a-pass', agree: 'a-terms' }[Object.keys(x)[0]];
       setTimeout(() => document.getElementById(first)?.focus(), 0);
       return;
     }
     setBusy(true);
     try {
       if (signup) {
-        const r = await api.auth.signUpEmail({ email: f.email.trim(), password: f.password, name: f.name.trim(), phone: f.phone.trim(), birthDate: f.birthDate, area: f.area.trim() });
+        const r = await api.auth.signUpEmail({ email: f.email.trim(), password: f.password, name: f.name.trim() });
         if (r.needsConfirm) setSent(true);
       } else {
         await api.auth.signInEmail({ email: f.email.trim(), password: f.password });
@@ -105,7 +103,6 @@ export default function Auth({ mode }) {
       {signup ? <p className="fine">בהמשך עם Google תתבקשו לאשר את <a href={to('terms')}>תנאי השימוש</a> ואת <a href={to('privacy')}>מדיניות הפרטיות</a>.</p> : null}
       <div className="login-or"><span>או עם מייל</span></div>
       <form className="auth-form" onSubmit={submit} noValidate>
-        {signup ? <p className="fine req-note"><span className="req" aria-hidden="true">*</span> שדה חובה. שאר השדות לא חובה, אבל מילוי שלהם יעזור לנו לתת לכם חוויה טובה יותר.</p> : null}
         {signup ? (<>
           <label className="field-label" htmlFor="a-name">שם מלא <span className="req" aria-hidden="true">*</span></label>
           <input id="a-name" className="input" aria-required="true" autoComplete="name" maxLength={60} value={f.name} onChange={set('name')} {...errOf('name')} /><FieldErr k="name" />
@@ -116,14 +113,6 @@ export default function Auth({ mode }) {
         <label className="field-label" htmlFor="a-pass">סיסמה{signup ? <><span className="req" aria-hidden="true"> *</span> <small className="muted-text">(לפחות 8 תווים, עם אות באנגלית ומספר)</small></> : null}</label>
         <input id="a-pass" className="input" aria-required="true" type="password" dir="ltr" autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} {...errOf('password')} /><FieldErr k="password" />
         {signup ? (<>
-          <label className="field-label" htmlFor="a-phone">טלפון</label>
-          <input id="a-phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" value={f.phone} onChange={set('phone')} {...errOf('phone')} /><FieldErr k="phone" />
-          <label className="field-label" htmlFor="a-birth">תאריך לידה <small className="muted-text">(אי אפשר לשנות אחר כך)</small></label>
-          <BirthDateInput id="a-birth" value={f.birthDate} onChange={(v) => setF((x) => ({ ...x, birthDate: v }))} />
-          <label className="field-label" htmlFor="a-area">אזור מגורים</label>
-          <input id="a-area" className="input" list="a-cities" autoComplete="off" placeholder="עיר או שכונה" value={f.area} onChange={set('area')} />
-          <datalist id="a-cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-          <p className="fine">הפרטים נשמרים אצלנו ולא מוצגים באתר.</p>
           <TermsCheck id="a-terms" checked={f.agree} onChange={(v) => setF((x) => ({ ...x, agree: v }))} error={errs.agree} />
         </>) : null}
         {err ? <p className="err" role="alert">{err}</p> : null}
