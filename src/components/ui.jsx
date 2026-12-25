@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useApp, useMyTutor, useLoad, go, to, currentName } from '../state.jsx';
+import { useApp, useMyTutor, useLoad, go, to, currentName, setPendingInquiry, pendingInquiry } from '../state.jsx';
 import { money, rating1, reviewsLabel, initials, avatarColor, km, relDays, dateLong, dateTime, isPhone, PHONE_HINT, isEmail, waLink, isInAppBrowser, passwordProblem } from '../lib/format.js';
 import { CITIES, NEIGHBORHOODS, WEEK_DAYS, WEEK_DAY_NAMES, DAY_SLOTS, LESSON_COUNTS, GOALS, slotLabel, labelOf } from '../data/constants.js';
 import { searchOptions, optionLabel, schoolCoursesOf, subtopicsOf } from '../data/topics.js';
@@ -459,6 +459,7 @@ export function GuestRequest({ tutor, group }) {
  */
 const modalStack = [];
 let skipPops = 0;
+let spare = 0; // entries of dialogs that just closed: the next dialog takes one over, otherwise we step back over it
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     if (skipPops > 0) { skipPops -= 1; return; }
@@ -472,12 +473,21 @@ export function useBackToClose(open, close) {
   useEffect(() => {
     if (!open) return undefined;
     const entry = { close: () => closeRef.current(), popped: false };
-    history.pushState({ ...(history.state || {}), naflaasimonModal: true }, '');
+    if (spare > 0 && history.state?.naflaasimonModal) spare -= 1;
+    else history.pushState({ ...(history.state || {}), naflaasimonModal: true }, '');
     modalStack.push(entry);
     return () => {
       const k = modalStack.indexOf(entry);
       if (k >= 0) modalStack.splice(k, 1);
-      if (!entry.popped && history.state?.naflaasimonModal) { skipPops += 1; history.back(); }
+      if (entry.popped || !history.state?.naflaasimonModal) return;
+      // Not at once: when one dialog leads to another (inquiry sent → chat), stepping back here ran after the new
+      // dialog added its entry and removed that one, so the phone's back button left the page instead of closing the chat.
+      spare += 1;
+      setTimeout(() => {
+        if (!spare) return;
+        spare -= 1;
+        if (history.state?.naflaasimonModal) { skipPops += 1; history.back(); }
+      }, 0);
     };
   }, [open]);
 }
@@ -604,12 +614,21 @@ export function InquiryBox({ tutor }) {
     if (!open && d.open) d.close();
   }, [open]);
 
+  const openForm = () => { setF(blank()); setEditDetails(!user?.name); setStep(0); setSent(false); setOpen(true); };
+  // Back from signing in (and from the welcome window of a new account): open the form they asked for.
+  const ready = !!user && user.profileDone !== false;
+  useEffect(() => {
+    if (!ready || pendingInquiry() !== tutor.id) return;
+    setPendingInquiry(null);
+    if (!tutor.isExample && user.id !== tutor.ownerId) openForm();
+  }, [ready, tutor.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (tutor.isExample) return <p className="note example-note">{EXAMPLE_NOTE}</p>;
   if (user && user.id === tutor.ownerId) return <p className="hint">זה הפרופיל שלכם. פניות מתלמידים מגיעות ל<a href={to('panel-inbox')}>תיבת הפניות בפאנל</a>.</p>;
 
   const start = () => {
-    if (!requireLogin('כדי לשלוח פנייה למורה צריך להתחבר. ככה המורה יודע שמדובר באדם אמיתי, ואתם רואים את התשובה באזור האישי.', { tutor })) return;
-    setF(blank()); setEditDetails(!user?.name); setStep(0); setSent(false); setOpen(true);
+    if (!requireLogin('כדי לשלוח פנייה למורה צריך להתחבר. ככה המורה יודע שמדובר באדם אמיתי, ואתם רואים את התשובה באזור האישי.', { tutor, inquiry: true })) return;
+    openForm();
   };
   const toggleVia = (v) => setF((x) => ({ ...x, via: x.via.includes(v) ? x.via.filter((y) => y !== v) : [...x.via, v] }));
   const submit = async (e) => {
@@ -1141,7 +1160,14 @@ export function InAppNote() {
 function AuthFlow({ api, guest, onBack }) {
   const { openGuest, setLoginOpen, closeGuest } = useApp();
   const [err, setErr] = useState('');
-  const page = (name) => { rememberReturn(); setLoginOpen(false); closeGuest(); go(name); };
+  // The sign-in page takes the place of this dialog's history entry, and remembers which page is right behind it.
+  const page = (name) => {
+    rememberReturn();
+    const modal = !!history.state?.naflaasimonModal;
+    const from = currentName();
+    setLoginOpen(false); closeGuest();
+    go(name, '', { replace: modal, state: modal ? { naflaasimonFrom: from } : null });
+  };
   return (
     <div className="auth-flow">
       {onBack ? <button type="button" className="back-btn" onClick={onBack}>→ חזרה</button> : null}
@@ -1162,20 +1188,24 @@ function AuthFlow({ api, guest, onBack }) {
 
 export function LoginModal() {
   const { loginOpen, setLoginOpen, loginReason, loginGuest, api, route } = useApp();
-  useBackToClose(loginOpen, () => setLoginOpen(false));
+  // Closed without signing in: forget the inquiry they were about to send.
+  const dismiss = () => { setPendingInquiry(null); setLoginOpen(false); };
+  useBackToClose(loginOpen, dismiss);
   const [picking, setPicking] = useState(false);
   const [round, setRound] = useState(0);
   const ref = useRef(null);
   useEffect(() => {
     const d = ref.current; if (!d) return;
-    if (loginOpen && !d.open) { d.showModal(); setPicking(false); setRound((r) => r + 1); }
+    if (loginOpen && !d.open) {
+      if (currentName() !== `tutor-${pendingInquiry()}`) setPendingInquiry(null); // signing in for something else
+      d.showModal(); setPicking(false); setRound((r) => r + 1); }
     if (!loginOpen && d.open) d.close();
   }, [loginOpen]);
   const demo = api.mode === 'demo';
   return (
-    <dialog ref={ref} className="modal" onClose={() => setLoginOpen(false)} onClick={(e) => { if (e.target === ref.current) setLoginOpen(false); }}>
+    <dialog ref={ref} className="modal" onCancel={dismiss} onClose={() => setLoginOpen(false)} onClick={(e) => { if (e.target === ref.current) dismiss(); }}>
       <div className="modal-body">
-        <button type="button" className="modal-x" onClick={() => setLoginOpen(false)} aria-label="סגירה">×</button>
+        <button type="button" className="modal-x" onClick={dismiss} aria-label="סגירה">×</button>
         <Coin size={44} />
         <h2>כניסה לנפל האסימון</h2>
         <p className="muted-text">{loginReason || (route.name === 'panel-new' ? 'נכנסים או פותחים חשבון, ומשם ממשיכים ישר לטופס המורה.' : 'מתחברים כדי לפנות למורים, לכתוב ביקורות ולהצטרף לקבוצות.')}</p>
@@ -1275,10 +1305,14 @@ export function ProfileSetup() {
     if (!user) return;
     let back = '';
     try { back = sessionStorage.getItem('naflaasimon-return') || ''; } catch { /* private mode */ }
-    // Only on the home page (where Google brings people back); the sign-in pages handle their own return.
-    if (!back || (route?.name && route.name !== 'home')) return;
+    // Only on the home page (where Google and the confirmation mail bring people back); the sign-in pages handle their own return.
+    if (/^(login|signup)$/.test(route?.name || '')) return;
+    // Cleared on every page: one left from an earlier sign-in used to send the next one to the wrong place.
     try { sessionStorage.removeItem('naflaasimon-return'); } catch { /* private mode */ }
-    if (back !== 'home') go(back);
+    if (route?.name && route.name !== 'home') return;
+    const tutorId = api.auth.isRecovering?.() ? null : pendingInquiry();
+    if (tutorId) go(`tutor-${tutorId}`);
+    else if (back && back !== 'home') go(back);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const tutorSignup = route?.name === 'panel-new';
   const show = !!user && api.mode !== 'demo' && user.profileDone === false && !tutorSignup;
@@ -1289,7 +1323,7 @@ export function ProfileSetup() {
   }, [show, user]);
   // Changed your mind while signing up? Closing the window (×, "לא עכשיו", Esc or the phone's back button) signs you out
   // again, so you're back where you were, as a guest. Using the site signed in still needs the name and terms first.
-  const leave = () => { if (!busy) api.auth.signOut().catch(() => {}); };
+  const leave = () => { if (!busy) setPendingInquiry(null); if (!busy) api.auth.signOut().catch(() => {}); };
   // Armed a moment later: the login window closes at the same time and steps back in history, which would eat this entry.
   const [armed, setArmed] = useState(false);
   useEffect(() => { if (!show) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 400); return () => clearTimeout(t); }, [show]);

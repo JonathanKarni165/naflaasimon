@@ -42,10 +42,25 @@ export function currentName() {
   return n;
 }
 
-export function go(name, search = '') {
+/** replace: takes the place of the current history entry (sign-in pages, so "back" never lands on them again). */
+export function go(name, search = '', { replace = false, state = null } = {}) {
   const path = to(name);
-  if (path !== window.location.pathname || window.location.hash || search) history.pushState(null, '', path + search);
+  if (replace) history.replaceState(state, '', path + search);
+  else if (path !== window.location.pathname || window.location.hash || search) history.pushState(state, '', path + search);
   window.dispatchEvent(new Event('naflaasimon:route'));
+}
+
+// "שליחת פנייה" pressed by a guest: remember the tutor through sign-in, so the form opens by itself right after it.
+// localStorage, because the link in the sign-up confirmation mail opens a new tab. Holds only the tutor's id, for a day.
+const PENDING_INQ = 'naflaasimon-pending-inquiry';
+export function setPendingInquiry(tutorId) {
+  try { if (tutorId) localStorage.setItem(PENDING_INQ, JSON.stringify({ tutorId, at: Date.now() })); else localStorage.removeItem(PENDING_INQ); } catch { /* private mode */ }
+}
+export function pendingInquiry() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_INQ) || 'null');
+    return p?.tutorId && Date.now() - p.at < 24 * 60 * 60 * 1000 ? p.tutorId : null;
+  } catch { return null; }
 }
 
 const DEFAULT_FILTERS = { subject: '', topic: '', mode: 'any', city: '', origin: null, sort: 'best', minPrice: 0, maxPrice: 0, maxKm: 0, q: '', place: '' };
@@ -173,6 +188,7 @@ export function AppProvider({ children }) {
 
   const requireLogin = useCallback((reason, guest) => {
     if (user) return true;
+    setPendingInquiry(guest?.inquiry ? guest.tutor.id : null);
     setLoginReason(reason || ''); setLoginGuest(guest || null); setLoginOpen(true); return false;
   }, [user]);
   const openGuest = useCallback((target) => setGuestTarget(target), []);

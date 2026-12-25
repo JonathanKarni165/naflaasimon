@@ -5,6 +5,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 /* Phones: nothing may push the page sideways (a too-wide row made the whole screen pan and look cut off).
    clip, unlike hidden, keeps the sticky top bar working. */
 html, body { overflow-x: clip; max-width: 100%; }
+/* Google's sign-in script adds an invisible element far to the left of <body>. In a right-to-left page that counts as
+   content to scroll to, so Chrome on Android zoomed the whole site out to a quarter of its size after signing in.
+   position: relative makes body the element's container, so the clip above cuts it (with minimum-scale=1 in index.html). */
+body { position: relative; }
 img, svg, video { max-width: 100%; }
 .t-row > *, .f2 > *, .f3 > * { min-width: 0; }
 .facts dd, .p-about { overflow-wrap: break-word; }

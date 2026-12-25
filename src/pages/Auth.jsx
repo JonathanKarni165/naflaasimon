@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp, go } from '../state.jsx';
 import { Coin, GoogleButton, SpamNote, rememberReturn, BirthDateInput, InAppNote, TermsCheck, TERMS_ERROR } from '../components/ui.jsx';
 import { to } from '../state.jsx';
@@ -8,8 +8,13 @@ import { isEmail, isPhone, PHONE_HINT, emailTypo, passwordProblem } from '../lib
 function leave() {
   let to = '';
   try { to = sessionStorage.getItem('naflaasimon-return') || ''; sessionStorage.removeItem('naflaasimon-return'); } catch { /* private mode */ }
-  go(to);
+  // Straight from that page: step back to it, so the sign-in page doesn't stay in the history (pressing "back" on the
+  // tutor's page used to reopen it, and from there jump to the home page).
+  if (to && history.state?.naflaasimonFrom === to) history.back();
+  else go(to, '', { replace: true });
 }
+// Between sign-in and sign-up: the same place in the history.
+const swap = (name) => go(name, '', { replace: true, state: history.state });
 
 export default function Auth({ mode }) {
   const { user, api, notify } = useApp();
@@ -32,7 +37,8 @@ export default function Auth({ mode }) {
     try { await api.auth.resendConfirm(f.email.trim()); setResent('שלחנו שוב. בדקו את המייל (גם בספאם).'); } catch (x) { setResent(x.message); }
   };
 
-  useEffect(() => { if (user) leave(); }, [user]);
+  const left = useRef(false); // once: the user object can arrive twice
+  useEffect(() => { if (user && !left.current) { left.current = true; leave(); } }, [user]);
   useEffect(() => { window.scrollTo(0, 0); setErr(''); setErrs({}); setInfo(''); setUnconfirmed(false); setSent(false); }, [mode]);
 
 
@@ -80,11 +86,11 @@ export default function Auth({ mode }) {
         <Coin size={52} />
         <h1>בדקו את המייל</h1>
         <p className="muted-text">שלחנו קישור אישור אל <bdi>{f.email}</bdi>. לחצו עליו כדי להשלים את פתיחת החשבון. אם לא הגיע תוך דקה, בדקו בתיקיית הספאם.</p>
-        <p className="hint">כבר יש לכם חשבון עם המייל הזה? אז לא יישלח מייל חדש. <button type="button" className="link-btn" onClick={() => go('login')}>היכנסו</button>, או לחצו שם על "שכחתי סיסמה".</p>
+        <p className="hint">כבר יש לכם חשבון עם המייל הזה? אז לא יישלח מייל חדש. <button type="button" className="link-btn" onClick={() => swap('login')}>היכנסו</button>, או לחצו שם על "שכחתי סיסמה".</p>
         <button type="button" className="btn btn-ghost" onClick={resend}>לא הגיע? שליחה חוזרת של מייל האימות</button>
         {resent ? <p className="hint" role="status">{resent}</p> : null}
         <SpamNote />
-        <button type="button" className="btn btn-line" onClick={() => go('login')}>לדף הכניסה</button>
+        <button type="button" className="btn btn-line" onClick={() => swap('login')}>לדף הכניסה</button>
       </div></main>
     );
   }
@@ -129,7 +135,7 @@ export default function Auth({ mode }) {
       </form>
       <p className="auth-switch">
         {signup ? 'כבר יש חשבון? ' : 'אין עדיין חשבון? '}
-        <button type="button" className="link-btn" onClick={() => go(signup ? 'login' : 'signup')}>{signup ? 'כניסה' : 'פתיחת חשבון'}</button>
+        <button type="button" className="link-btn" onClick={() => swap(signup ? 'login' : 'signup')}>{signup ? 'כניסה' : 'פתיחת חשבון'}</button>
       </p>
       <button type="button" className="link-btn" onClick={leave}>→ חזרה לאתר</button>
     </div></main>
